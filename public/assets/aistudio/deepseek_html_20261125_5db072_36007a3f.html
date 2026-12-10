@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scale Ledger × Execution OS — Solo $100K System</title>
+  <script src="https://d3js.org/d3.v7.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #090b10; --bg-elev: #11151f; --bg-card: #151a26; --bg-hover: #1c2333;
+      --border: #252e42; --text: #f1f5f9; --text-muted: #94a3b8;
+      --accent: #10b981; --accent-dim: rgba(16, 185, 129, 0.14);
+      --blue: #3b82f6; --blue-dim: rgba(59, 130, 246, 0.14);
+      --amber: #f59e0b; --amber-dim: rgba(245, 158, 11, 0.14);
+      --purple: #8b5cf6; --purple-dim: rgba(139, 92, 246, 0.14);
+      --red: #ef4444; --red-dim: rgba(239, 68, 68, 0.14);
+      --radius: 10px;
+      --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    [data-theme="light"] { --bg:#f8fafc; --bg-elev:#fff; --bg-card:#fff; --bg-hover:#f1f5f9; --border:#e2e8f0; --text:#0f172a; --text-muted:#64748b; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column; }
+    .demo-banner { background: linear-gradient(90deg, rgba(16,185,129,0.18), rgba(59,130,246,0.18)); border-bottom: 1px solid var(--border); padding: 8px 18px; font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .demo-banner.hidden { display: none; }
+    .app-shell { display: grid; grid-template-columns: 250px 1fr; flex: 1; min-height: calc(100vh - 42px); }
+    @media (max-width: 960px) { .app-shell { grid-template-columns: 1fr; } }
+    .sidebar { background: var(--bg-elev); border-right: 1px solid var(--border); padding: 18px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .brand { padding: 6px 10px 14px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+    .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .brand-badge { font-size: 10px; background: var(--accent-dim); color: var(--accent); padding: 2px 6px; border-radius: 4px; font-weight: 700; text-transform: uppercase; }
+    .brand p { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+    .nav-group-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); padding: 10px 10px 4px; font-weight: 700; }
+    .nav-btn { width: 100%; text-align: left; background: transparent; border: 1px solid transparent; color: var(--text-muted); padding: 9px 11px; border-radius: 8px; font-size: 13.5px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: all 0.15s ease; }
+    .nav-btn:hover { background: var(--bg-hover); color: var(--text); }
+    .nav-btn.active { background: var(--accent-dim); color: var(--accent); border-color: rgba(16, 185, 129, 0.3); font-weight: 600; }
+    .nav-pill { font-size: 11px; font-family: var(--mono); padding: 1px 6px; border-radius: 99px; background: var(--bg-card); color: var(--text-muted); }
+    .main-area { padding: 24px 28px 60px; overflow-y: auto; max-width: 1440px; width: 100%; margin: 0 auto; }
+    @media (max-width: 640px) { .main-area { padding: 16px; } }
+    .tab-pane { display: none; } .tab-pane.active { display: block; }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+    .page-title h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .page-title p { color: var(--text-muted); font-size: 13.5px; margin-top: 3px; }
+    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 18px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .card-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    @media (max-width: 1100px) { .grid-5, .grid-4 { grid-template-columns: repeat(2, 1fr); } .grid-3 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 680px) { .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr; } }
+    .kpi-tile { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+    .kpi-tile.pass { border-left: 3px solid var(--accent); }
+    .kpi-tile.warn { border-left: 3px solid var(--amber); }
+    .kpi-tile.fail { border-left: 3px solid var(--red); }
+    .kpi-label { font-size: 11.5px; color: var(--text-muted); font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
+    .kpi-val { font-size: 23px; font-weight: 800; font-family: var(--mono); margin: 8px 0 4px; }
+    .kpi-target { font-size: 11.5px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+    .badge-green { background: var(--accent-dim); color: var(--accent); }
+    .badge-amber { background: var(--amber-dim); color: var(--amber); }
+    .badge-red { background: var(--red-dim); color: var(--red); }
+    .badge-blue { background: var(--blue-dim); color: var(--blue); }
+    .badge-purple { background: var(--purple-dim); color: var(--purple); }
+    .btn { background: var(--bg-hover); color: var(--text); border: 1px solid var(--border); padding: 8px 13px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s; }
+    .btn:hover { filter: brightness(1.1); }
+    .btn-primary { background: var(--accent); color: #04130d; border-color: var(--accent); }
+    .btn-blue { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn-danger { background: var(--red-dim); color: var(--red); border-color: rgba(239, 68, 68, 0.35); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+    input, select, textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; font-size: 13px; font-family: var(--font); }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); background: var(--bg-elev); }
+    tr:hover td { background: rgba(255,255,255,0.015); }
+    .diagnosis-banner { background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(239, 68, 68, 0.08)); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: var(--radius); padding: 18px; margin-bottom: 18px; }
+    .diagnosis-banner.healthy { background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(59, 130, 246, 0.08)); border-color: rgba(16, 185, 129, 0.4); }
+    .progress-track { width: 100%; height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--blue)); transition: width 0.3s ease; }
+    .kanban-board { display: grid; grid-template-columns: repeat(6, minmax(235px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 10px; }
+    .kanban-col { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; min-height: 420px; display: flex; flex-direction: column; gap: 10px; }
+    .kanban-col-header { font-size: 12.5px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .lead-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 11px; font-size: 12.5px; display: flex; flex-direction: column; gap: 8px; }
+    .flow-steps { display: flex; flex-wrap: wrap; gap: 4px; }
+    .flow-chip { font-size: 10.5px; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); cursor: pointer; user-select: none; }
+    .flow-chip.done { background: var(--accent-dim); color: var(--accent); border-color: rgba(16, 185, 129, 0.4); font-weight: 600; }
+    .waterfall-row { display: grid; grid-template-columns: 200px 1fr 110px 110px; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
+    @media (max-width: 680px) { .waterfall-row { grid-template-columns: 1fr 1fr; } }
+    #mindmap-container { width: 100%; height: 360px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; position: relative; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); max-width: 560px; width: 100%; padding: 22px; max-height: 90vh; overflow-y: auto; }
+    .checklist-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 7px; background: var(--bg-elev); border: 1px solid var(--border); margin-bottom: 6px; font-size: 13px; }
+    .checklist-item input[type="checkbox"] { width: 16px; height: 16px; margin-top: 2px; cursor: pointer; }
+    .mono { font-family: var(--mono); } .muted { color: var(--text-muted); }
+  </style>
+</head>
+<body>
+
+  <div id="demoBanner" class="demo-banner">
+    <div><strong>⚡ Loaded with Realistic 100K Blueprint Sample Data:</strong> Explore the 10 KPIs, Miro DM Pipeline, Content Attribution, 0–20 Client Scoring, and Execution OS Course.</div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-sm btn-danger" onclick="clearDemoData()">Clear Demo Data &amp; Start With My Numbers</button>
+      <button class="btn btn-sm" onclick="dismissBanner()">Dismiss</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>Scale Ledger <span class="brand-badge">× Execution OS</span></h1>
+        <p>Solo $100K/mo Two-Tier Operating System (Whop + High-Ticket)</p>
+      </div>
+
+      <div class="nav-group-label">1. Daily Command &amp; Numbers</div>
+      <button class="nav-btn active" data-tab="command" onclick="switchTab('command')"><span>🎯 Command &amp; 10 KPIs</span><span class="nav-pill" id="navBottleneckPill">1 Fix</span></button>
+      <button class="nav-btn" data-tab="daily" onclick="switchTab('daily')"><span>📝 2-Min Daily EOD Log</span><span class="nav-pill" id="navStreakPill">0d</span></button>
+
+      <div class="nav-group-label">2. Acquisition &amp; Miro Systems</div>
+      <button class="nav-btn" data-tab="pipeline" onclick="switchTab('pipeline')"><span>💬 Miro DM Flow &amp; Pipeline</span><span class="nav-pill" id="navLeadsPill">0</span></button>
+      <button class="nav-btn" data-tab="content" onclick="switchTab('content')"><span>🎬 Content, Ad Hooks &amp; ICP</span><span class="nav-pill" id="navContentPill">0</span></button>
+
+      <div class="nav-group-label">3. Fulfillment, LTV &amp; Course</div>
+      <button class="nav-btn" data-tab="clients" onclick="switchTab('clients')"><span>🏆 Clients (0–20 Score &amp; LTV)</span><span class="nav-pill" id="navUpgradePill">0 Hot</span></button>
+      <button class="nav-btn" data-tab="course" onclick="switchTab('course')"><span>🎓 Execution OS (Course &amp; AI)</span><span class="nav-pill" id="navCoursePill">0%</span></button>
+
+      <div class="nav-group-label">4. Scaling Math &amp; Cadence</div>
+      <button class="nav-btn" data-tab="plan" onclick="switchTab('plan')"><span>🧮 LTV Multiplier &amp; Goal Math</span></button>
+      <button class="nav-btn" data-tab="cadence" onclick="switchTab('cadence')"><span>📅 Weekly Cadence &amp; $100K Me</span></button>
+      <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')"><span>⚙️ Setup, Targets &amp; Backup</span></button>
+    </aside>
+
+    <main class="main-area">
+
+      <!-- ==================== TAB 1: COMMAND & 10 KPIs ==================== -->
+      <section id="tab-command" class="tab-pane active">
+        <div class="page-header">
+          <div class="page-title">
+            <h2>🎯 Command Center &amp; 10 Crucial KPIs</h2>
+            <p>Looker-style real-time diagnostics across your Short-Form + DM → Low-Ticket Whop → High-Ticket Upgrade funnel.</p>
+          </div>
+          <div class="header-actions">
+            <select id="cmdWindowSelect" onchange="renderAll()" style="width:auto;">
+              <option value="7">Last 7 Days</option>
+              <option value="14">Last 14 Days</option>
+              <option value="30" selected>Last 30 Days</option>
+              <option value="9999">All Time</option>
+            </select>
+            <button class="btn btn-primary" onclick="switchTab('daily')">+ Log Today's EOD Numbers</button>
+            <button class="btn" onclick="openCoachModal()">🤖 Ask AI Coach</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">💰 Monthly Cash Collected vs. Goal (<span id="cmdGoalLabel">$50,000</span>/mo)</div>
+              <div class="muted" style="font-size:12.5px;">Combines Tier 1 Whop Active MRR + Tier 2 High-Ticket Upfront Cash + Upsells/Installments</div>
+            </div>
+            <div style="text-align:right;">
+              <span class="mono" style="font-size:22px; font-weight:800; color:var(--accent);" id="cmdTotalMonthlyCash">$0</span>
+              <span class="muted" style="font-size:13px;"> / <span id="cmdGoalTargetText">$50,000</span> (<span id="cmdGoalPctText">0%</span>)</span>
+            </div>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="cmdGoalBar" style="width:0%"></div></div>
+          <div class="grid-4" style="margin-top:14px;">
+            <div><span class="muted" style="font-size:11.5px;">Tier 1: Whop Active MRR</span><div class="mono" style="font-size:16px; font-weight:700;" id="cmdWhopMrr">$0/mo</div></div>
+            <div><span class="muted" style="font-size:11.5px;">Tier 2: High-Ticket Cash (Window)</span><div class="mono" style="font-size:16px; font-weight:700;" id="cmdHtCash">$0</div></div>
+            <div><span class="muted" style="font-size:11.5px;">Contracted Revenue (Pipeline + AR)</span><div class="mono" style="font-size:16px; font-weight:700;" id="cmdContractedRev">$0</div></div>
+            <div><span class="muted" style="font-size:11.5px;">Laydown Calls (10-Min Onboarding Closes)</span><div class="mono" style="font-size:16px; font-weight:700;" id="cmdLaydownRatio">0% (Target: 25%+)</div></div>
+          </div>
+        </div>
+
+        <div id="cmdDiagnosisBox" class="diagnosis-banner"></div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📊 The 10 Crucial Scaling KPIs (Video Benchmarks + Two-Tier Whop Metrics)</div>
+            <span class="badge badge-blue">Green = On Target · Amber = Close · Red = Bottleneck</span>
+          </div>
+          <div class="grid-5" id="cmdKpiGrid"></div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-header"><div class="card-title">🔥 Whop Members Ready to Upgrade</div><span class="badge badge-green">Score ≥ 14/20</span></div>
+            <p class="muted" style="font-size:12px; margin-bottom:10px;">Low-ticket Whop members showing up &amp; implementing. Invite them to a 10-min "laydown" upgrade call:</p>
+            <div id="cmdUpgradeRadarList"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">🏆 Next 10x Case Study Focus</div><span class="badge badge-purple">80/20 Rule</span></div>
+            <p class="muted" style="font-size:12px; margin-bottom:10px;">High-ticket clients scoring ≥ 15/20. Double down your 1-on-1 energy here to manufacture testimonials:</p>
+            <div id="cmdCaseStudyRadarList"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">⏰ Priority DM Follow-Ups</div><button class="btn btn-sm" onclick="switchTab('pipeline')">Open Board</button></div>
+            <p class="muted" style="font-size:12px; margin-bottom:10px;">Active leads in your Miro DM flow that need the next freebie or call pitch today:</p>
+            <div id="cmdFollowupRadarList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 2-MIN DAILY EOD LOG ==================== -->
+      <section id="tab-daily" class="tab-pane">
+        <div class="page-header">
+          <div class="page-title">
+            <h2>📝 2-Minute Daily EOD Log &amp; Funnel Waterfall</h2>
+            <p>"If you don't fill out your EOD every single day, you can't pinpoint your bottleneck." Enter today's raw counts below.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">➕ Log End-of-Day Numbers</div><span class="badge badge-green">Takes 120 Seconds</span></div>
+            <form id="eodForm" onsubmit="saveEodLog(event)">
+              <div class="grid-3" style="margin-bottom:10px;">
+                <div><label>Date</label><input type="date" id="eodDate" required /></div>
+                <div><label>1. Qualified ICP Inbound</label><input type="number" id="eodIcpIn" min="0" value="14" required title="Target: 10-30/day" /></div>
+                <div><label>2. Qualified Outbound DMs</label><input type="number" id="eodOutreach" min="0" value="30" required title="Target: 30/day" /></div>
+              </div>
+              <div class="grid-3" style="margin-bottom:10px;">
+                <div><label>3. New DM Conversations</label><input type="number" id="eodConvos" min="0" value="18" required /></div>
+                <div><label>Freebies / Assets Sent</label><input type="number" id="eodFreebies" min="0" value="11" required /></div>
+                <div><label>Tier 1: Whop Low-Ticket Joins</label><input type="number" id="eodWhopJoins" min="0" value="2" required /></div>
+              </div>
+              <div class="grid-3" style="margin-bottom:10px;">
+                <div><label>4. High-Ticket Calls Booked</label><input type="number" id="eodBooked" min="0" value="1" required /></div>
+                <div><label>5. Calls Showed Up</label><input type="number" id="eodShowed" min="0" value="1" required /></div>
+                <div><label>6. Offers Made on Calls</label><input type="number" id="eodOffered" min="0" value="1" required /></div>
+              </div>
+              <div class="grid-4" style="margin-bottom:10px;">
+                <div><label>7. High-Ticket Closes</label><input type="number" id="eodClosed" min="0" value="1" required /></div>
+                <div><label>Of Which "Laydowns"</label><input type="number" id="eodLaydowns" min="0" value="1" title="Already bought-in before call" /></div>
+                <div><label>8. Upfront Cash ($)</label><input type="number" id="eodCash" min="0" step="50" value="4000" required /></div>
+                <div><label>9. Contracted Rev ($)</label><input type="number" id="eodRev" min="0" step="50" value="6000" required /></div>
+              </div>
+              <div style="margin-bottom:12px;">
+                <label>EOD Reflection: Biggest Win &amp; #1 Friction Point Today</label>
+                <input type="text" id="eodNote" placeholder="e.g., Sales call clip reel brought 9 ICP DMs; 1 Whop member upgraded to $6K package." />
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">💾 Save Daily EOD Log &amp; Recalculate KPIs</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">📉 Two-Tier Funnel Conversion Waterfall (Selected Window)</div><span class="badge badge-blue">Pinpoints Drop-Offs</span></div>
+            <div id="funnelWaterfallBox"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🗂️ Historical Daily Logs</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>ICP In</th><th>Outbound</th><th>Convos</th><th>Freebies</th><th>Whop Joins</th><th>Booked</th><th>Showed</th><th>Offered</th><th>HT Closed (Laydowns)</th><th>Upfront Cash</th><th>Contracted Rev</th><th>Note</th><th></th></tr></thead>
+              <tbody id="eodTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: MIRO DM FLOW & PIPELINE ==================== -->
+      <section id="tab-pipeline" class="tab-pane">
+        <div class="page-header">
+          <div class="page-title">
+            <h2>💬 "Miro-Style" DM Flow &amp; Two-Tier Pipeline</h2>
+            <p>"Every single person that closed in June, we know the exact flow... They all start by building rapport that's not even related to business, then 3 freebies, then pitch."</p>
+          </div>
+          <div class="header-actions"><button class="btn btn-primary" onclick="openAddLeadModal()">+ Add Lead to Miro Board</button></div>
+        </div>
+        <div class="card" id="miroPatternInsights"></div>
+        <div class="kanban-board" id="kanbanBoard"></div>
+        <div class="card" style="margin-top:18px;">
+          <div class="card-header"><div class="card-title">📋 Proven DM Playbooks (From Video Transcript) — Click to Copy</div></div>
+          <div class="grid-3" id="dmScriptsGrid"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: CONTENT, AD HOOKS & ICP ==================== -->
+      <section id="tab-content" class="tab-pane">
+        <div class="page-header">
+          <div class="page-title">
+            <h2>🎬 Content Attribution, 5-Second Ad Hooks &amp; Competitor Engine</h2>
+            <p>"17.7 followers per 1,000 views = recreate immediately. Sales call clips bring the most ICP leads. Take the first 5 seconds of your top ICP reel and run it as an ad."</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-header"><div class="card-title">🏆 Video Format Leaderboard (By ICP Leads &amp; Rating)</div><span class="badge badge-green">Data Over Feelings</span></div><div id="contentFormatSummary"></div></div>
+          <div class="card"><div class="card-header"><div class="card-title">🚀 5-Second Ad Hook Candidates (The 6x ROAS Formula)</div><span class="badge badge-purple">Keep 5s Hook + New Body</span></div><p class="muted" style="font-size:12px; margin-bottom:10px;">Organic videos that already proved they attract paying ICP leads. Keep the exact first 5 seconds and film a direct CTA body:</p><div id="adCandidatesBox"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">➕ Log Short-Form Reel / Post Performance</div></div>
+          <form onsubmit="addContentPost(event)" class="grid-5" style="align-items:end; margin-bottom:16px;">
+            <div><label>Post Title / 5s Hook</label><input type="text" id="postTitle" placeholder="e.g., Live $12K objection handle clip" required /></div>
+            <div><label>Format Category</label>
+              <select id="postFormat">
+                <option value="Sales Call / Objection Clip">Sales Call / Objection Clip (Top ICP)</option>
+                <option value="Miro Board / System Breakdown">Miro Board / System Breakdown (High Intent)</option>
+                <option value="POV: Big Win + Lifestyle">POV: Big Win + Lifestyle</option>
+                <option value="Client Interview / Case Study">Client Interview / Case Study (MoF Trust)</option>
+                <option value="Morals, Values & Story">Morals, Values &amp; Story (Nurture)</option>
+              </select>
+            </div>
+            <div><label>Views &amp; New Followers</label><div style="display:flex; gap:6px;"><input type="number" id="postViews" placeholder="Views" min="1" value="12500" required /><input type="number" id="postFollowers" placeholder="Flwrs" min="0" value="230" required /></div></div>
+            <div><label>ICP Leads &amp; Whop Joins</label><div style="display:flex; gap:6px;"><input type="number" id="postIcp" placeholder="ICP DMs" min="0" value="18" required /><input type="number" id="postWhop" placeholder="Whop" min="0" value="3" required /></div></div>
+            <div><button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">+ Log Post</button></div>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Post / First 5s Hook</th><th>Format</th><th>Views</th><th>Followers</th><th>Rating (Flw / 1K Views)</th><th>Qualified ICP Leads</th><th>Whop Joins</th><th>Verdict</th><th></th></tr></thead>
+              <tbody id="contentTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">🎤 Whop Group Call Topic Validator ("Two Birds One Stone")</div></div>
+            <p class="muted" style="font-size:12px; margin-bottom:10px;">Track how many Whop members show up to each group call topic. Topics that beat your average attendance should immediately become public YouTube/Reel videos.</p>
+            <form onsubmit="addGroupTopic(event)" style="display:flex; gap:8px; margin-bottom:12px;">
+              <input type="text" id="topicTitle" placeholder="Call Topic (e.g., How to Scale to 100K/mo Systems)" required />
+              <input type="number" id="topicAttendees" placeholder="Attendees" min="1" style="width:120px;" required />
+              <button type="submit" class="btn btn-primary">+ Log</button>
+            </form>
+            <div id="groupTopicList"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">🕵️ Competitor Outlier &amp; Trend Radar (Stay 1 Step Ahead)</div></div>
+            <p class="muted" style="font-size:12px; margin-bottom:10px;">Log competitor videos performing 3x–10x above their baseline so you catch industry trends early.</p>
+            <form onsubmit="addCompetitorItem(event)" style="display:flex; gap:8px; margin-bottom:12px;">
+              <input type="text" id="compCreator" placeholder="@Creator" style="width:130px;" required />
+              <input type="text" id="compHook" placeholder="Outlier Hook &amp; Our Adaptation Angle" required />
+              <button type="submit" class="btn btn-primary">+ Save</button>
+            </form>
+            <div id="competitorList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: CLIENTS, 0-20 SCORING & LTV ==================== -->
+      <section id="tab-clients" class="tab-pane">
+        <div class="page-header">
+          <div class="page-title">
+            <h2>🏆 Clients, 0–20 Case-Study Scoring &amp; LTV Ascension</h2>
+            <p>"If 10 clients join and 2 consistently show up, they are 80–90% more likely to implement. Double down on high-potential clients to build 5x–10x case studies."</p>
+          </div>
+          <div class="header-actions"><button class="btn btn-primary" onclick="openAddClientModal()">+ Add Member / Client</button></div>
+        </div>
+        <div class="grid-4" id="clientMetricsStrip" style="margin-bottom:18px;"></div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">👥 Active Whop Members &amp; High-Ticket Clients (Click Score Pillars or Onboarding Steps)</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Client / Member</th><th>Tier</th><th>Cash Paid / LTV</th><th>0–20 Engagement &amp; Case Study Score</th><th>24h &amp; 180-Day Onboarding Progress</th><th>Ascension Status</th><th>Actions</th></tr></thead>
+              <tbody id="clientTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🚪 Mandatory Exit Interview Log (Why People Churned &amp; What We Fixed)</div><span class="badge badge-amber">Prevents Recurring Churn</span></div>
+          <div id="exitInterviewLogBox"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 6: EXECUTION OS (COURSE & AI VAULT) ==================== -->
+      <section id="tab-course" class="tab-pane">
+        <div class="page-header">
+          <div class="page-title">
+            <h2>🎓 Execution OS — 180-Day Curriculum, Mind Map &amp; Proof-of-Work Vault</h2>
+            <p>Your structured roadmap for yourself or your Whop community members, complete with interactive D3 mind map and AI rubric grading.</p>
+          </div>
+          <div class="header-actions"><span class="badge badge-green" id="courseProgressBadge">0% Complete</span></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🗺️ Interactive Curriculum Mind Map (Click Any Lesson Node to Open)</div><span class="muted" style="font-size:12px;">Green = Completed · Blue = Active Lesson · Gray = Pending</span></div>
+          <div id="mindmap-container"></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title" id="lessonTitleHeader">Select a Lesson</div><span class="badge badge-blue" id="lessonPhaseBadge">Phase 1</span></div>
+            <p class="muted" id="lessonSummaryText" style="font-size:13px; margin-bottom:14px;"></p>
+            <div style="margin-bottom:14px;"><label>Actionable Implementation Steps</label><div id="lessonStepsBox"></div></div>
+            <div class="card" style="background:var(--bg-elev); margin-bottom:0;">
+              <div class="card-title" style="font-size:13px; margin-bottom:6px;">📏 Passing Rubric (Pass Mark: <span id="rubricPassMark">75</span>/100)</div>
+              <p class="muted" id="lessonRubricText" style="font-size:12.5px;"></p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">🛡️ Proof-of-Work Submission &amp; AI Accountability Review</div></div>
+            <p class="muted" style="font-size:12.5px; margin-bottom:10px;">Paste your completed asset, DM flow, or KPI sheet link below. The grader scores your submission against the lesson rubric (`SCORE: NN/100`) and unlocks the next stage.</p>
+            <textarea id="powSubmissionText" rows="5" placeholder="Paste your proof of work here (include numbers, specific hooks, or DM flows)..."></textarea>
+            <div style="display:flex; gap:8px; margin-top:10px;"><button class="btn btn-primary" onclick="submitProofOfWork()">⚡ Grade Proof-of-Work &amp; Save to Vault</button></div>
+            <div style="margin-top:18px;"><label>📚 Saved Proof-of-Work Vault (Version History &amp; Scores)</label><div id="powVaultList" style="margin-top:6px;"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 7: LTV MULTIPLIER & GOAL MATH ==================== -->
+      <section id="tab-plan" class="tab-pane">
+        <div class="page-header">
+          <div class="page-title">
+            <h2>🧮 The LTV Multiplier &amp; Reverse Two-Tier Goal Calculator</h2>
+            <p>"If I sign 3 clients for $10K ($30K) and you sign 3 clients for $3K ($9K), I tripled your profit with the exact same amount of work."</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">🎛️ Two-Tier Offer &amp; Monthly Goal Inputs</div></div>
+            <div class="grid-2" style="margin-bottom:12px;">
+              <div><label>Monthly Cash Goal ($)</label><input type="number" id="planGoal" value="50000" step="1000" oninput="renderPlanMath()" /></div>
+              <div><label>Working Days / Month</label><input type="number" id="planDays" value="22" min="1" max="31" oninput="renderPlanMath()" /></div>
+            </div>
+            <div class="grid-3" style="margin-bottom:12px;">
+              <div><label>Tier 1: Whop Price ($/mo)</label><input type="number" id="planWhopPrice" value="97" oninput="renderPlanMath()" /></div>
+              <div><label>Active Whop Members</label><input type="number" id="planWhopMembers" value="65" oninput="renderPlanMath()" /></div>
+              <div><label>Whop Upgrade % to HT</label><input type="number" id="planUpgradePct" value="15" oninput="renderPlanMath()" /></div>
+            </div>
+            <div class="grid-3">
+              <div><label>Tier 2: High-Ticket Price ($)</label><input type="number" id="planHtPrice" value="6000" step="500" oninput="renderPlanMath()" /></div>
+              <div><label>Upfront Cash Collected %</label><input type="number" id="planUpfrontPct" value="65" oninput="renderPlanMath()" /></div>
+              <div><label>Target 6-Mo Client LTV ($)</label><input type="number" id="planTargetLtv" value="12000" step="500" oninput="renderPlanMath()" /></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">🎯 Exact Daily &amp; Weekly Activity Required</div><span class="badge badge-green">Reverse-Engineered</span></div>
+            <div id="planRequiredOutput"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🔥 The LTV Multiplier Effect (Same Work, Same Calls, 4x Profit)</div><span class="badge badge-purple">From Video Slide: $4K LTV vs. Your Offer vs. $16K Leader LTV</span></div>
+          <div id="ltvComparisonBox"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 8: WEEKLY CADENCE & $100K ME ==================== -->
+      <section id="tab-cadence" class="tab-pane">
+        <div class="page-header">
+          <div class="page-title">
+            <h2>📅 Weekly Operating Cadence &amp; "$100K Me" Filter</h2>
+            <p>Since you operate solo, you run the Monday Fulfillment, Wednesday Content, Thursday Sales, and Friday Scorecard reviews with yourself in 20 focused minutes.</p>
+          </div>
+        </div>
+        <div class="grid-2" id="weeklyCadenceGrid"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">🧭 Founder Mission &amp; Non-Negotiable Standards</div></div>
+            <div style="margin-bottom:10px;"><label>Mission Bigger Than Money (Why clients &amp; partners rally behind you)</label><textarea id="compassMission" rows="2" onchange="saveCompass()"></textarea></div>
+            <div><label>Minimum Standard for Myself &amp; Clients</label><textarea id="compassStandards" rows="2" onchange="saveCompass()"></textarea></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">⚡ "Would $100K/mo Me Still Do This?" Task Filter</div><span class="badge badge-amber">Kill Low-Leverage Work</span></div>
+            <p class="muted" style="font-size:12px; margin-bottom:10px;">"A lot of you are still editing reels... You can pay someone $15–$20 a reel or automate it with AI so you focus on content &amp; closing."</p>
+            <form onsubmit="addAuditTask(event)" style="display:flex; gap:8px; margin-bottom:10px;">
+              <input type="text" id="auditTaskName" placeholder="Task (e.g., Manually cutting raw reel pauses)" required />
+              <select id="auditTaskAction" style="width:170px;">
+                <option value="Automate / Template">Automate / AI</option>
+                <option value="Outsource ($15/reel)">Outsource Per-Piece</option>
+                <option value="Eliminate">Eliminate</option>
+              </select>
+              <button type="submit" class="btn btn-primary">+ Add</button>
+            </form>
+            <div id="auditTaskList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 9: SETUP, TARGETS & BACKUP ==================== -->
+      <section id="tab-settings" class="tab-pane">
+        <div class="page-header">
+          <div class="page-title">
+            <h2>⚙️ Setup, Benchmark Targets &amp; JSON Backup</h2>
+            <p>Customize your KPI targets, Whop / High-Ticket pricing, theme, and export/import your full workspace data.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">🎯 Customize Your KPI Benchmarks</div></div>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <div><label>Monthly Cash Goal ($)</label><input type="number" id="setMonthlyGoal" onchange="saveSettingsFromForm()" /></div>
+              <div><label>Daily Qualified ICP Inbound Target</label><input type="number" id="setTargetIcp" onchange="saveSettingsFromForm()" /></div>
+              <div><label>Daily Qualified Outbound DMs Target</label><input type="number" id="setTargetOutreach" onchange="saveSettingsFromForm()" /></div>
+              <div><label>Convo-to-Booking Target (%)</label><input type="number" id="setTargetConvoBook" onchange="saveSettingsFromForm()" /></div>
+              <div><label>Call Show-Up Rate Target (%)</label><input type="number" id="setTargetShow" onchange="saveSettingsFromForm()" /></div>
+              <div><label>High-Ticket Close Rate Target (%)</label><input type="number" id="setTargetClose" onchange="saveSettingsFromForm()" /></div>
+              <div><label>Upfront Cash-to-Revenue Target (%)</label><input type="number" id="setTargetUpfront" onchange="saveSettingsFromForm()" /></div>
+              <div><label>Target Client LTV ($)</label><input type="number" id="setTargetLtv" onchange="saveSettingsFromForm()" /></div>
+            </div>
+            <button class="btn" onclick="toggleTheme()">🌓 Toggle Dark / Light Mode</button>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">💾 Backup, Restore &amp; Reset</div></div>
+            <p class="muted" style="font-size:13px; margin-bottom:14px;">All data is stored privately in your browser's `localStorage`. Export a weekly JSON backup so you never lose your numbers.</p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+              <button class="btn btn-primary" onclick="exportBackupJson()">⬇️ Export Full JSON Backup</button>
+              <label class="btn" style="margin:0; cursor:pointer;">⬆️ Import JSON Backup<input type="file" accept=".json" style="display:none;" onchange="importBackupJson(event)" /></label>
+            </div>
+            <div style="border-top:1px solid var(--border); padding-top:14px; display:flex; gap:10px;">
+              <button class="btn" onclick="restoreSampleData()">🔄 Reload Sample Blueprint Data</button>
+              <button class="btn btn-danger" onclick="clearDemoData()">🗑️ Wipe All Data &amp; Start Blank</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODALS -->
+  <div id="addLeadModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="card-header"><div class="card-title">➕ Add Lead to Miro DM Board</div><button class="btn btn-sm" onclick="closeModal('addLeadModal')">✕</button></div>
+      <form onsubmit="saveNewLead(event)">
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div><label>Name / @Handle</label><input type="text" id="leadName" placeholder="e.g., @damian_scales" required /></div>
+          <div><label>Source Reel / Channel</label><input type="text" id="leadSource" placeholder="e.g., Sales Call Clip #4 / Outbound" required /></div>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div><label>Target Tier &amp; Deal Value ($)</label><input type="number" id="leadValue" value="6000" min="0" required /></div>
+          <div><label>Next Follow-Up Date</label><input type="date" id="leadFollowup" required /></div>
+        </div>
+        <div style="margin-bottom:12px;"><label>Casual Non-Business Opener / Context Note</label><input type="text" id="leadOpener" placeholder="e.g., Asked about Penang / tennis story reply (Zero business talk)" required /></div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Add to Miro DM Pipeline</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="addClientModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="card-header"><div class="card-title">➕ Add Whop Member or High-Ticket Client</div><button class="btn btn-sm" onclick="closeModal('addClientModal')">✕</button></div>
+      <form onsubmit="saveNewClient(event)">
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div><label>Client Name / @Handle</label><input type="text" id="clientName" required /></div>
+          <div><label>Tier</label>
+            <select id="clientTier">
+              <option value="Low-Ticket Whop">Tier 1: Low-Ticket Whop Member</option>
+              <option value="High-Ticket Core">Tier 2: High-Ticket Core Client</option>
+              <option value="High-Ticket + Upsell">Tier 2+: High-Ticket + Inner Circle Upsell</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div><label>Total Cash Collected So Far ($)</label><input type="number" id="clientCash" value="97" min="0" required /></div>
+          <div><label>Contracted / Expected LTV ($)</label><input type="number" id="clientLtv" value="97" min="0" required /></div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Save Client</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="exitInterviewModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="card-header"><div class="card-title">🛑 Mandatory Exit Interview Required</div><button class="btn btn-sm" onclick="closeModal('exitInterviewModal')">✕</button></div>
+      <p class="muted" style="font-size:13px; margin-bottom:12px;">"If a client doesn't renew or churns, you HAVE to run an exit interview so you understand the underlying reason and never repeat the mistake."</p>
+      <form onsubmit="confirmClientChurn(event)">
+        <input type="hidden" id="churnClientId" />
+        <div style="margin-bottom:10px;"><label>Why did this member/client churn or not renew?</label><input type="text" id="churnReason" placeholder="e.g., Overwhelmed in week 2; didn't attend group calls" required /></div>
+        <div style="margin-bottom:14px;"><label>What system fix will prevent this from happening again?</label><input type="text" id="churnFix" placeholder="e.g., Added 48h automated Loom check-in if Lesson 1 isn't done" required /></div>
+        <button type="submit" class="btn btn-danger" style="width:100%; justify-content:center;">Log Exit Interview &amp; Mark Churned</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="coachModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="card-header"><div class="card-title">🤖 Solo $100K Bottleneck &amp; Funnel Advisor</div><button class="btn btn-sm" onclick="closeModal('coachModal')">✕</button></div>
+      <div id="coachResponseBox" style="background:var(--bg-elev); border:1px solid var(--border); padding:14px; border-radius:8px; font-size:13px; margin-bottom:12px; max-height:300px; overflow-y:auto;"></div>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="coachQuestionInput" placeholder="Ask about your numbers, DM flow, or next content piece..." />
+        <button class="btn btn-primary" onclick="askBuiltInCoach()">Ask</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+    const STORAGE_KEY = 'scale_ledger_exec_os_v5';
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function fmtMoney(n) { const v = Number(n) || 0; return '$' + v.toLocaleString('en-US', { maximumFractionDigits: 0 }); }
+    function fmtPct(n) { const v = Number(n) || 0; return v.toFixed(1) + '%'; }
+
+    const DM_FLOW_STEPS = [
+      { id: 'casual_opener', label: '1. Casual Non-Biz Opener' },
+      { id: 'personal_rapport', label: '2. Personal Rapport' },
+      { id: 'inbound_trigger', label: '3. Story/Inbound Trigger' },
+      { id: 'dropped_sauce', label: '4. Niche Sauce Dropped' },
+      { id: 'asked_plan', label: '5. Asked Their Plan' },
+      { id: 'three_freebies', label: '6. Sent 3 Freebies' },
+      { id: 'pitched', label: '7. Pitched Call/Whop' }
+    ];
+    const ONBOARDING_STEPS = ['24h Warm Welcome Call','Systems & Tracker Setup','180-Day Custom Roadmap','4 Weekly Check-ins Booked','Posted First Win in Public Chat'];
+
+    function getDefaultState() {
+      const today = new Date().toISOString().slice(0, 10);
+      return {
+        bannerDismissed: false,
+        activeLessonId: 'L1',
+        settings: { monthlyGoal: 50000, whopPrice: 97, htPrice: 6000, targetIcpPerDay: 15, targetOutreachPerDay: 30, targetConvoToBookPct: 5, targetShowRatePct: 85, targetOfferRatePct: 70, targetCloseRatePct: 50, targetUpfrontCashPct: 65, targetLtv: 6000, targetUpsellPct: 15, targetCrossSellPct: 30, passMark: 75 },
+        compass: { mission: 'Help 1,000 solo creators & consultants build automated, system-driven $30K–$100K/mo businesses without bloated teams.', standards: '1. Fill out the 2-minute EOD log daily. 2. Never open outbound DMs with business pitch. 3. Only scale content formats proven by ICP lead data.' },
+        auditTasks: [
+          { id: 't1', task: 'Manually cutting silences & captions on raw Reels', action: 'Outsource ($15/reel)', done: true },
+          { id: 't2', task: 'Answering repetitive onboarding questions in DMs', action: 'Automate / Template', done: false }
+        ],
+        eodLogs: [
+          { id: 'e1', date: '2025-05-01', icpIn: 18, outreach: 32, convos: 20, freebies: 12, whopJoins: 3, booked: 2, showed: 2, offered: 2, closed: 1, laydowns: 1, cash: 4500, rev: 6000, note: 'Sales call objection clip brought 11 qualified ICP DMs.' },
+          { id: 'e2', date: '2025-05-02', icpIn: 14, outreach: 30, convos: 16, freebies: 9, whopJoins: 2, booked: 1, showed: 1, offered: 1, closed: 0, laydowns: 0, cash: 194, rev: 194, note: 'Prospect needed more MoF trust before paying $6K upfront.' },
+          { id: 'e3', date: '2025-05-03', icpIn: 22, outreach: 35, convos: 24, freebies: 15, whopJoins: 4, booked: 2, showed: 2, offered: 2, closed: 1, laydowns: 1, cash: 6000, rev: 8000, note: 'Whop member who finished Phase 2 upgraded on a 10-min call!' },
+          { id: 'e4', date: today, icpIn: 16, outreach: 30, convos: 19, freebies: 11, whopJoins: 2, booked: 1, showed: 1, offered: 1, closed: 1, laydowns: 0, cash: 4200, rev: 6000, note: 'Miro board breakdown video brought serious buyers.' }
+        ],
+        leads: [
+          { id: 'ld1', name: '@damian_scales', source: 'Sales Call Clip #4', stage: 'won_ht', value: 6000, followup: today, opener: 'Casual location rapport + tennis chat (Zero business)', steps: ['casual_opener','personal_rapport','inbound_trigger','dropped_sauce','asked_plan','three_freebies','pitched'], lostReason: '' },
+          { id: 'ld2', name: '@alex_ugc', source: 'Miro Breakdown Reel', stage: 'pitched', value: 6000, followup: today, opener: 'Asked about his travel setup in Lisbon', steps: ['casual_opener','personal_rapport','inbound_trigger','dropped_sauce','asked_plan','three_freebies','pitched'], lostReason: '' },
+          { id: 'ld3', name: '@marcus_fitcoach', source: 'Outbound ICP DM', stage: 'freebies', value: 6000, followup: today, opener: 'Joke about coffee order on his story', steps: ['casual_opener','personal_rapport','dropped_sauce'], lostReason: '' },
+          { id: 'ld4', name: '@ryan_ecom', source: 'Story Poll Reply', stage: 'won_whop', value: 97, followup: today, opener: 'Casual gym PR reply -> joined Whop to warm up', steps: ['casual_opener','personal_rapport','inbound_trigger','pitched'], lostReason: '' },
+          { id: 'ld5', name: '@kevin_agency', source: 'Outbound ICP DM', stage: 'ghosted', value: 6000, followup: today, opener: 'Opened with business question too early', steps: ['pitched'], lostReason: 'Pitched call before building non-business rapport or sending 3 freebies' }
+        ],
+        posts: [
+          { id: 'p1', title: 'Live $12K Sales Call Objection Handle Clip', format: 'Sales Call / Objection Clip', views: 14200, followers: 265, icp: 28, whop: 5 },
+          { id: 'p2', title: 'Full Miro Board DM Funnel Breakdown', format: 'Miro Board / System Breakdown', views: 8400, followers: 162, icp: 19, whop: 4 },
+          { id: 'p3', title: 'POV: You close a $6K client & play tennis at noon', format: 'POV: Big Win + Lifestyle', views: 19500, followers: 210, icp: 11, whop: 2 },
+          { id: 'p4', title: 'How @damian went from $4K to $22K/mo (Interview)', format: 'Client Interview / Case Study', views: 6800, followers: 118, icp: 15, whop: 3 },
+          { id: 'p5', title: 'Why I refuse to build a bloated 20-person agency', format: 'Morals, Values & Story', views: 11000, followers: 145, icp: 7, whop: 1 }
+        ],
+        groupTopics: [
+          { id: 'gt1', title: 'How to Scale to $100K/mo With 10 KPIs & Miro DMs', attendees: 44 },
+          { id: 'gt2', title: 'Setting Up Your Whop Upsell Ascension', attendees: 36 },
+          { id: 'gt3', title: 'General Weekly Q&A & Mindset', attendees: 24 }
+        ],
+        competitors: [
+          { id: 'c1', creator: '@scalewithdan', hook: '"Stop hiring setters until your LTV is $8K+" — Adapt for solo Whop founders' },
+          { id: 'c2', creator: '@consultmastery', hook: 'Raw Loom screen-share showing Looker Studio sheet in first 3 seconds' }
+        ],
+        clients: [
+          { id: 'cl1', name: 'Damian K. (@damian_scales)', tier: 'High-Ticket + Upsell', cash: 10500, ltv: 14000, scores: [4,4,4,4,3], onboarding: [true,true,true,true,true], crossSold: true, status: 'active' },
+          { id: 'cl2', name: 'Junior M. (@junior_builds)', tier: 'High-Ticket Core', cash: 4500, ltv: 6000, scores: [4,3,4,3,3], onboarding: [true,true,true,true,false], crossSold: false, status: 'active' },
+          { id: 'cl3', name: 'Ryan E. (@ryan_ecom)', tier: 'Low-Ticket Whop', cash: 291, ltv: 582, scores: [4,4,3,3,3], onboarding: [true,true,true,false,true], crossSold: false, status: 'active' },
+          { id: 'cl4', name: 'Liam S. (@liam_creator)', tier: 'Low-Ticket Whop', cash: 194, ltv: 388, scores: [3,4,3,3,2], onboarding: [true,true,false,false,true], crossSold: false, status: 'active' }
+        ],
+        exitInterviews: [
+          { id: 'ex1', name: 'Trey B.', tier: 'Low-Ticket Whop', date: '2025-04-21', reason: 'Got stuck on niche offer pricing in Week 1 and stopped logging in.', fix: 'Added a mandatory 24h Welcome Loom + 1-click pricing calculator in Phase 1.' }
+        ],
+        course: [
+          { id: 'L1', phase: 'Phase 1: Foundation & $16K LTV', title: '1. Engineer Your Two-Tier Offer & LTV Ladder', summary: 'Before scaling traffic, lock in your Low-Ticket Whop entry offer and your $6K–$12K High-Ticket upgrade so you don\'t build on a wobbly foundation.', rubric: 'Must state exact Low-Ticket Whop price, High-Ticket price, Upfront Cash % minimum, and 1 Upsell/Cross-sell lever.', steps: [
+            { text: 'Define Tier 1 Whop entry promise & 24-hour quick win', done: true },
+            { text: 'Define Tier 2 High-Ticket transformation ($6K+ LTV) & 65% upfront rule', done: true },
+            { text: 'Set up the Public Wins channel inside Whop to eliminate buyer\'s remorse', done: true }
+          ]},
+          { id: 'L2', phase: 'Phase 2: Content & ICP Attribution', title: '2. The 3-In-1 Sales Clip & 5-Second Ad Engine', summary: 'Stop posting generic tips. Publish Live Sales Call Clips (FOMO + Competence + Curiosity) and Miro System Breakdowns, and track Followers per 1,000 Views.', rubric: 'Must include at least 3 specific video hooks across Sales Call Clips and Miro Breakdowns with clear ICP qualification.', steps: [
+            { text: 'Post 1 Sales Call / Objection Clip and log ICP leads in the Content tab', done: true },
+            { text: 'Post 1 Miro Board / System Breakdown video for high-intent buyers', done: false },
+            { text: 'Identify your #1 ICP-converting reel and extract its exact first 5 seconds', done: false }
+          ]},
+          { id: 'L3', phase: 'Phase 3: The Miro DM Flow', title: '3. Non-Business Rapport Opener & 3-Freebie Sequence', summary: 'Never pitch in the first DM. Open with casual personal/location rapport, drop niche sauce, send 3 micro-commitment resources, then invite to Whop or a 10-min call.', rubric: 'Must write out a real 7-step DM flow starting with a non-business opener and 3 named freebie assets.', steps: [
+            { text: 'Create 3 high-value Freebies (Miro map, Loom teardown, KPI checklist)', done: false },
+            { text: 'Send 30 qualified outbound DMs using a casual non-business opener', done: false },
+            { text: 'Audit Ghosted vs. Won leads in the Miro Pipeline tab', done: false }
+          ]},
+          { id: 'L4', phase: 'Phase 4: Case Studies & 10-Min Upgrades', title: '4. The 0–20 Client Scoring & Case Study Factory', summary: 'Score every Whop member and High-Ticket client every Monday. Double down on the top 20% to create 5x–10x case studies and 10-minute laydown upgrades.', rubric: 'Must list your top 2 highest-scoring clients/members and the exact 1-on-1 intervention or upgrade invite sent.', steps: [
+            { text: 'Score all active members from 0–20 in the Clients tab', done: false },
+            { text: 'Send a 10-minute upgrade invite to every Whop member scoring 14+/20', done: false },
+            { text: 'Record a client win interview and post it to boost Middle-of-Funnel close rate', done: false }
+          ]}
+        ],
+        powVault: [
+          { id: 'v1', lessonId: 'L1', lessonTitle: '1. Engineer Your Two-Tier Offer & LTV Ladder', date: '2025-05-01', score: 92, submission: 'Tier 1: $97/mo Whop (Execution OS + Weekly Call). Tier 2: $6,000 180-Day 1-on-1 Systems Buildout ($4,000 upfront = 67%). Cross-sell: $1,500 Done-For-You n8n Competitor Scraper.', feedback: 'SCORE: 92/100 — Clear two-tier ascension math, strong 67% upfront cash collection, and concrete cross-sell.' }
+        ]
+      };
+    }
+
+    let state = loadState();
+    function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (!raw) return getDefaultState(); return { ...getDefaultState(), ...JSON.parse(raw) }; } catch (e) { return getDefaultState(); } }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+    // ==================== NAVIGATION & MODALS ====================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      const pane = document.getElementById('tab-' + tabId);
+      if (pane) pane.classList.add('active');
+      const btn = document.querySelector('.nav-btn[data-tab="' + tabId + '"]');
+      if (btn) btn.classList.add('active');
+      if (tabId === 'course') setTimeout(renderCourse, 60);
+      if (tabId === 'plan') renderPlanMath();
+    }
+    function openAddLeadModal() { document.getElementById('leadFollowup').value = new Date().toISOString().slice(0, 10); document.getElementById('addLeadModal').classList.add('open'); }
+    function openAddClientModal() { document.getElementById('addClientModal').classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function dismissBanner() { state.bannerDismissed = true; saveState(); document.getElementById('demoBanner').classList.add('hidden'); }
+    function clearDemoData() {
+      if (!confirm('Clear all sample numbers and start fresh with your own business data?')) return;
+      state = getDefaultState();
+      state.eodLogs = []; state.leads = []; state.posts = []; state.groupTopics = []; state.competitors = []; state.clients = []; state.exitInterviews = []; state.powVault = []; state.auditTasks = [];
+      state.bannerDismissed = true;
+      saveState(); document.getElementById('demoBanner').classList.add('hidden'); renderAll();
+    }
+    function restoreSampleData() { if (!confirm('Restore the default 100K Blueprint sample dataset?')) return; state = getDefaultState(); saveState(); renderAll(); }
+
+    // ==================== METRICS & DIAGNOSIS ====================
+    function computeMetrics(windowDays) {
+      const logs = state.eodLogs.slice().sort((a, b) => b.date.localeCompare(a.date));
+      const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - Number(windowDays || 30));
+      const cutoffStr = cutoff.toISOString().slice(0, 10);
+      const filtered = windowDays >= 9000 ? logs : logs.filter(l => l.date >= cutoffStr);
+      const daysLogged = Math.max(1, filtered.length);
+      const sum = (key) => filtered.reduce((acc, row) => acc + (Number(row[key]) || 0), 0);
+      const icpIn = sum('icpIn'), outreach = sum('outreach'), convos = sum('convos'), freebies = sum('freebies');
+      const whopJoins = sum('whopJoins'), booked = sum('booked'), showed = sum('showed'), offered = sum('offered');
+      const closed = sum('closed'), laydowns = sum('laydowns'), cash = sum('cash'), rev = sum('rev');
+      const avgIcpPerDay = icpIn / daysLogged, avgOutreachPerDay = outreach / daysLogged;
+      const convoToBookPct = convos > 0 ? (booked / convos) * 100 : 0;
+      const convoToWhopPct = convos > 0 ? (whopJoins / convos) * 100 : 0;
+      const showRatePct = booked > 0 ? (showed / booked) * 100 : 0;
+      const offerRatePct = showed > 0 ? (offered / showed) * 100 : 0;
+      const closeRatePct = offered > 0 ? (closed / offered) * 100 : 0;
+      const laydownPct = showed > 0 ? (laydowns / showed) * 100 : 0;
+      const upfrontCashPct = rev > 0 ? (cash / rev) * 100 : 0;
+      const activeClients = state.clients.filter(c => c.status === 'active');
+      const whopMembers = activeClients.filter(c => c.tier === 'Low-Ticket Whop');
+      const htClients = activeClients.filter(c => c.tier !== 'Low-Ticket Whop');
+      const upsoldClients = activeClients.filter(c => c.tier === 'High-Ticket + Upsell');
+      const crossSoldClients = activeClients.filter(c => c.crossSold);
+      const avgHtLtv = htClients.length > 0 ? htClients.reduce((a, c) => a + (Number(c.ltv) || 0), 0) / htClients.length : state.settings.htPrice;
+      const upsellPct = activeClients.length > 0 ? ((htClients.length) / Math.max(1, activeClients.length)) * 100 : 0;
+      const crossSellPct = activeClients.length > 0 ? (crossSoldClients.length / activeClients.length) * 100 : 0;
+      const whopMrr = whopMembers.length * (Number(state.settings.whopPrice) || 97);
+      const totalMonthlyCash = whopMrr + cash;
+      return { daysLogged, icpIn, outreach, convos, freebies, whopJoins, booked, showed, offered, closed, laydowns, cash, rev, avgIcpPerDay, avgOutreachPerDay, convoToBookPct, convoToWhopPct, showRatePct, offerRatePct, closeRatePct, laydownPct, upfrontCashPct, avgHtLtv, upsellPct, crossSellPct, whopMrr, totalMonthlyCash, whopCount: whopMembers.length, htCount: htClients.length };
+    }
+
+    function diagnoseBottleneck(m) {
+      const s = state.settings;
+      if (state.eodLogs.length === 0) return { healthy: false, stage: 'No EOD Data Logged Yet', title: 'Start By Logging Your 2-Minute Daily EOD Numbers', why: 'As covered in the video, sustaining $100K/mo is impossible without daily tracking to pinpoint your bottleneck.', actions: ['Open the "2-Min Daily EOD Log" tab and record today\'s outreach, ICP inbounds, and conversations.','Add your active DM prospects to the "Miro DM Flow & Pipeline" board.','Log your last 3 short-form reels in the "Content, Ad Hooks & ICP" tab.'], tab: 'daily' };
+      if (m.avgIcpPerDay < s.targetIcpPerDay) return { healthy: false, stage: 'Bottleneck #1: Top-of-Funnel Qualified ICP Inbound (' + m.avgIcpPerDay.toFixed(1) + '/day vs ' + s.targetIcpPerDay + ' target)', title: 'Fix This First: You Are Not Attracting Enough Qualified ICP Daily', why: 'Video Diagnosis: When qualified ICP inbound is below 10–30/day, your content is either too broad/entertaining or lacks proof.', actions: ['Stop posting generic tips. Post a Live Sales Call / Objection Handle Clip (creates FOMO + proves competence + sparks curiosity).','Post a Miro Board / System Breakdown screen-share to attract serious buyers.','Take the first 5 seconds of your highest-ICP organic reel and boost it / film a new body.'], tab: 'content' };
+      if (m.avgOutreachPerDay < s.targetOutreachPerDay) return { healthy: false, stage: 'Bottleneck #2: Daily Qualified Outbound DMs (' + m.avgOutreachPerDay.toFixed(1) + '/day vs ' + s.targetOutreachPerDay + ' target)', title: 'Fix This First: Outbound DM Volume Is Below 30 Qualified Reachouts/Day', why: 'Video Diagnosis: Even with good inbound, hitting 30 qualified outbound DMs/day keeps your setter pipeline full.', actions: ['Click "Followed you from this reel" on IG and message 30 qualified profiles today.','NEVER open with business—use a casual location, lifestyle, or funny observation opener.','Send 1–3 freebies after rapport before pitching Whop or a call.'], tab: 'pipeline' };
+      if (m.convoToBookPct < s.targetConvoToBookPct) return { healthy: false, stage: 'Bottleneck #3: Appointment Setting / Convo-to-Booking (' + fmtPct(m.convoToBookPct) + ' vs ' + s.targetConvoToBookPct + '% target)', title: 'Fix This First: DM Conversations Are Stalling Before Booking', why: 'Video Diagnosis: Below 5% convo-to-booking means you are pitching too early before building personal rapport and micro-commitments.', actions: ['Enforce the 7-Step Miro Flow: Casual Opener -> Personal Rapport -> Niche Sauce -> Ask Their Plan -> 3 Freebies -> Pitch.','Route leads who aren\'t ready for a $6K call into your Low-Ticket Whop so they warm up automatically.','Review the "Ghosted / Did Not Book" column in your Pipeline tab to eliminate your #1 drop-off reason.'], tab: 'pipeline' };
+      if (m.showRatePct < s.targetShowRatePct && m.booked > 0) return { healthy: false, stage: 'Bottleneck #4: Call Show-Up Rate (' + fmtPct(m.showRatePct) + ' vs ' + s.targetShowRatePct + '% standard)', title: 'Fix This First: Prospects Book Calls But Don\'t Show Up', why: 'Video Diagnosis: Consulting Mastery standard is 85% show-up rate. Below 85% means prospects aren\'t sold on your authority between booking and the call.', actions: ['Send a personalized 60-second confirmation text + your best Client Case Study video 12 hours before the call.','Require prospects to consume at least 2 of your 3 freebies before sending your booking link.','Confirm time-zone and calendar acceptance in the DMs before ending the chat.'], tab: 'pipeline' };
+      if (m.closeRatePct < s.targetCloseRatePct && m.offered > 0) return { healthy: false, stage: 'Bottleneck #5: Middle-of-Funnel Trust & Close Rate (' + fmtPct(m.closeRatePct) + ' vs ' + s.targetCloseRatePct + '% target)', title: 'Fix This First: Middle-of-Funnel (MoF) Content Is Not Warming Buyers Up Enough', why: 'Video Diagnosis: "If you get less than 50% close rate or don\'t get 1 laydown out of every 3–4 calls, there is a problem with your Middle-of-Funnel content."', actions: ['Publish 2 Client Interviews / Case Studies and 1 Morals & Values video this week so prospects trust you before the call.','Invite your highest-scoring Whop members (Score 14+/20) to 10-minute upgrade calls—they are already bought in.','Downsell non-closers into your Low-Ticket Whop so they stay in your ecosystem.'], tab: 'content' };
+      if (m.upfrontCashPct < s.targetUpfrontCashPct && m.rev > 0) return { healthy: false, stage: 'Bottleneck #6: Upfront Cash-to-Revenue % (' + fmtPct(m.upfrontCashPct) + ' vs ' + s.targetUpfrontCashPct + '% target)', title: 'Fix This First: Attracting Beginners ("Brokies") & Low Upfront Cash', why: 'Video Diagnosis: "When our average upfront order value was low, we talked about more complex topics in content and prioritized leads who already had traction."', actions: ['Elevate the complexity of your content (Miro breakdowns & advanced systems instead of beginner tips).','Incentivize Pay-in-Full (PIF) or 65%+ upfront deposits with a fast-action implementation bonus.','Keep complete beginners in your Low-Ticket Whop until they generate cashflow to afford High-Ticket.'], tab: 'content' };
+      if (m.avgHtLtv < s.targetLtv) return { healthy: false, stage: 'Bottleneck #7: Client LTV & Ascension (' + fmtMoney(m.avgHtLtv) + ' vs ' + fmtMoney(s.targetLtv) + ' target)', title: 'Fix This First: Increase Average Client LTV & Upsell/Cross-Sell Rate', why: 'Video Diagnosis: "Pricing & LTV is the highest lever you can pull. Do you have cross-sells, upsells, and renewal contracts in place?"', actions: ['Check the Clients tab and pitch your High-Ticket Upgrade to Whop members scoring 14+/20.','Introduce a 30% Cross-Sell (e.g., Done-For-You Templates / Automation Setup) at Week 4.','Double down on your top 20% highest-scoring clients to lock in renewals and 10x case studies.'], tab: 'clients' };
+      return { healthy: true, stage: 'All 10 Crucial KPIs Are On or Above Target Benchmark!', title: '🚀 Systems Green: Scale Traffic & Double Down on Top ICP Winners', why: 'Every stage of your funnel meets the Consulting Mastery benchmark. Your next lever is volume and case study multiplication.', actions: ['Take your #1 ICP-generating Reel hook (first 5 seconds), film a new body, and scale it with paid ads or daily volume.','Double down on your top-scoring clients (15+/20) to produce your next 10x testimonial.','Audit your weekly tasks in the "$100K Me" tab to eliminate any remaining low-leverage admin work.'], tab: 'plan' };
+    }
+
+    // ==================== RENDER: COMMAND CENTER ====================
+    function renderCommand() {
+      const windowDays = Number(document.getElementById('cmdWindowSelect').value || 30);
+      const m = computeMetrics(windowDays);
+      const s = state.settings;
+      const goal = Math.max(1, Number(s.monthlyGoal) || 50000);
+      const pct = Math.min(100, (m.totalMonthlyCash / goal) * 100);
+      document.getElementById('cmdGoalLabel').textContent = fmtMoney(goal);
+      document.getElementById('cmdGoalTargetText').textContent = fmtMoney(goal);
+      document.getElementById('cmdTotalMonthlyCash').textContent = fmtMoney(m.totalMonthlyCash);
+      document.getElementById('cmdGoalPctText').textContent = pct.toFixed(0) + '%';
+      document.getElementById('cmdGoalBar').style.width = pct + '%';
+      document.getElementById('cmdWhopMrr').textContent = fmtMoney(m.whopMrr) + '/mo (' + m.whopCount + ' active)';
+      document.getElementById('cmdHtCash').textContent = fmtMoney(m.cash);
+      document.getElementById('cmdContractedRev').textContent = fmtMoney(m.rev);
+      document.getElementById('cmdLaydownRatio').textContent = fmtPct(m.laydownPct) + ' (' + m.laydowns + '/' + m.showed + ' calls)';
+
+      const diag = diagnoseBottleneck(m);
+      const diagBox = document.getElementById('cmdDiagnosisBox');
+      diagBox.className = 'diagnosis-banner' + (diag.healthy ? ' healthy' : '');
+      diagBox.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;"><div><span class="badge ' + (diag.healthy ? 'badge-green' : 'badge-amber') + '">' + esc(diag.stage) + '</span><h3 style="font-size:17px; margin:6px 0 4px;">' + esc(diag.title) + '</h3><p class="muted" style="font-size:13px; margin-bottom:10px;">' + esc(diag.why) + '</p></div><button class="btn btn-primary btn-sm" onclick="switchTab(\'' + esc(diag.tab) + '\')">Fix Now →</button></div><div class="grid-3">' + diag.actions.map(function(act, i){ return '<div style="background:var(--bg-card); border:1px solid var(--border); padding:10px 12px; border-radius:8px; font-size:12.5px;"><strong style="color:var(--accent);">Action ' + (i+1) + ':</strong> ' + esc(act) + '</div>'; }).join('') + '</div>';
+      document.getElementById('navBottleneckPill').textContent = diag.healthy ? 'All Green' : '1 Fix';
+
+      const kpis = [
+        { num: '1. Qualified ICP In / Day', val: m.avgIcpPerDay.toFixed(1) + '/d', target: s.targetIcpPerDay + '–30/d', status: m.avgIcpPerDay >= s.targetIcpPerDay ? 'pass' : (m.avgIcpPerDay >= s.targetIcpPerDay * 0.7 ? 'warn' : 'fail'), sub: m.icpIn + ' total in window' },
+        { num: '2. Qualified Outbound / Day', val: m.avgOutreachPerDay.toFixed(1) + '/d', target: s.targetOutreachPerDay + '/d', status: m.avgOutreachPerDay >= s.targetOutreachPerDay ? 'pass' : (m.avgOutreachPerDay >= 20 ? 'warn' : 'fail'), sub: m.outreach + ' targeted DMs' },
+        { num: '3. Convo → Booking %', val: fmtPct(m.convoToBookPct), target: '≥ ' + s.targetConvoToBookPct + '%', status: m.convoToBookPct >= s.targetConvoToBookPct ? 'pass' : (m.convoToBookPct >= 3.5 ? 'warn' : 'fail'), sub: '+' + fmtPct(m.convoToWhopPct) + ' to Whop' },
+        { num: '4. Call Show-Up Rate', val: fmtPct(m.showRatePct), target: s.targetShowRatePct + '%', status: m.showRatePct >= s.targetShowRatePct ? 'pass' : (m.showRatePct >= 70 ? 'warn' : 'fail'), sub: m.showed + '/' + m.booked + ' showed' },
+        { num: '5. Call Offer Rate', val: fmtPct(m.offerRatePct), target: s.targetOfferRatePct + '%', status: m.offerRatePct >= s.targetOfferRatePct ? 'pass' : (m.offerRatePct >= 55 ? 'warn' : 'fail'), sub: m.offered + '/' + m.showed + ' pitched' },
+        { num: '6. High-Ticket Close %', val: fmtPct(m.closeRatePct), target: s.targetCloseRatePct + '%', status: m.closeRatePct >= s.targetCloseRatePct ? 'pass' : (m.closeRatePct >= 35 ? 'warn' : 'fail'), sub: m.closed + ' closed (' + m.laydowns + ' laydowns)' },
+        { num: '7. Upfront Cash / Rev %', val: fmtPct(m.upfrontCashPct), target: '60–70%', status: m.upfrontCashPct >= s.targetUpfrontCashPct ? 'pass' : (m.upfrontCashPct >= 50 ? 'warn' : 'fail'), sub: fmtMoney(m.cash) + ' / ' + fmtMoney(m.rev) },
+        { num: '8. Average Client LTV', val: fmtMoney(m.avgHtLtv), target: '≥ ' + fmtMoney(s.targetLtv), status: m.avgHtLtv >= s.targetLtv ? 'pass' : (m.avgHtLtv >= 4000 ? 'warn' : 'fail'), sub: 'Leader benchmark: $16K' },
+        { num: '9. Upsell / Upgrade Rate', val: fmtPct(m.upsellPct), target: '≥ ' + s.targetUpsellPct + '%', status: m.upsellPct >= s.targetUpsellPct ? 'pass' : 'warn', sub: 'Whop → High-Ticket' },
+        { num: '10. Cross-Sell Rate', val: fmtPct(m.crossSellPct), target: '≥ ' + s.targetCrossSellPct + '%', status: m.crossSellPct >= s.targetCrossSellPct ? 'pass' : 'warn', sub: 'DFY / Add-on Vault' }
+      ];
+      document.getElementById('cmdKpiGrid').innerHTML = kpis.map(function(k){ return '<div class="kpi-tile ' + k.status + '"><div class="kpi-label"><span>' + esc(k.num) + '</span></div><div class="kpi-val">' + esc(k.val) + '</div><div class="kpi-target"><span>Target: ' + esc(k.target) + '</span><span>' + esc(k.sub) + '</span></div></div>'; }).join('');
+
+      const activeClients = state.clients.filter(c => c.status === 'active');
+      const totalScore = function(c){ return (c.scores || []).reduce(function(a,b){ return a+b; }, 0); };
+      const hotWhop = activeClients.filter(c => c.tier === 'Low-Ticket Whop' && totalScore(c) >= 14);
+      document.getElementById('navUpgradePill').textContent = hotWhop.length + ' Hot';
+      document.getElementById('cmdUpgradeRadarList').innerHTML = hotWhop.length === 0
+        ? '<p class="muted" style="font-size:12.5px;">No Whop members at 14+/20 yet. Score members in the Clients tab.</p>'
+        : hotWhop.map(function(c){ return '<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;"><div><strong>' + esc(c.name) + '</strong><div class="muted" style="font-size:11.5px;">Score: ' + totalScore(c) + '/20 · Paid ' + fmtMoney(c.cash) + '</div></div><button class="btn btn-sm btn-primary" onclick="upgradeClientToHt(\'' + esc(c.id) + '\')">Upgrade to HT</button></div>'; }).join('');
+
+      const caseStudies = activeClients.filter(c => c.tier !== 'Low-Ticket Whop' && totalScore(c) >= 15);
+      document.getElementById('cmdCaseStudyRadarList').innerHTML = caseStudies.length === 0
+        ? '<p class="muted" style="font-size:12.5px;">No High-Ticket clients at 15+/20 yet.</p>'
+        : caseStudies.map(function(c){ return '<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;"><div><strong>' + esc(c.name) + '</strong><div class="muted" style="font-size:11.5px;">Score: ' + totalScore(c) + '/20 · LTV ' + fmtMoney(c.ltv) + '</div></div><span class="badge badge-purple">1-on-1 Priority</span></div>'; }).join('');
+
+      const openLeads = state.leads.filter(l => ['rapport','freebies','pitched'].indexOf(l.stage) !== -1);
+      document.getElementById('cmdFollowupRadarList').innerHTML = openLeads.length === 0
+        ? '<p class="muted" style="font-size:12.5px;">All active DM leads followed up!</p>'
+        : openLeads.slice(0, 4).map(function(l){ return '<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;"><div><strong>' + esc(l.name) + '</strong><div class="muted" style="font-size:11.5px;">' + esc(l.opener) + ' (' + (l.steps || []).length + '/7 steps)</div></div><span class="badge badge-blue">' + fmtMoney(l.value) + '</span></div>'; }).join('');
+    }
+
+    // ==================== RENDER: DAILY EOD LOG ====================
+    function renderDaily() {
+      const dateInput = document.getElementById('eodDate');
+      if (!dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+      document.getElementById('navStreakPill').textContent = state.eodLogs.length + 'd';
+      const m = computeMetrics(30);
+      const topTotal = Math.max(1, m.icpIn + m.outreach);
+      const stages = [
+        { label: '1. ICP Inbound + Outbound DMs', count: m.icpIn + m.outreach, pct: 100, note: m.icpIn + ' ICP in + ' + m.outreach + ' outbound' },
+        { label: '2. Active DM Conversations', count: m.convos, pct: (m.convos / topTotal) * 100, note: 'Rapport started' },
+        { label: '3. Freebies Sent & Consumed', count: m.freebies, pct: m.convos > 0 ? (m.freebies / m.convos) * 100 : 0, note: '% of convos' },
+        { label: '4A. Tier 1: Whop Low-Ticket Joins', count: m.whopJoins, pct: m.convos > 0 ? (m.whopJoins / m.convos) * 100 : 0, note: 'Self-liquidating community' },
+        { label: '4B. Tier 2: High-Ticket Calls Booked', count: m.booked, pct: m.convoToBookPct, note: 'Target: ≥ 5% of convos' },
+        { label: '5. Calls Showed Up', count: m.showed, pct: m.showRatePct, note: 'Target: ≥ 85% of booked' },
+        { label: '6. High-Ticket Closes', count: m.closed, pct: m.closeRatePct, note: 'Target: ≥ 50% of offered' }
+      ];
+      document.getElementById('funnelWaterfallBox').innerHTML = stages.map(function(st){ return '<div class="waterfall-row"><div><strong>' + esc(st.label) + '</strong></div><div class="progress-track"><div class="progress-fill" style="width:' + Math.min(100, Math.max(4, st.pct)) + '%"></div></div><div class="mono" style="text-align:right; font-weight:700;">' + st.count + ' (' + fmtPct(st.pct) + ')</div><div class="muted" style="font-size:11.5px; text-align:right;">' + esc(st.note) + '</div></div>'; }).join('');
+      const sorted = state.eodLogs.slice().sort((a, b) => b.date.localeCompare(a.date));
+      document.getElementById('eodTableBody').innerHTML = sorted.map(function(row){ return '<tr><td class="mono">' + esc(row.date) + '</td><td class="mono">' + row.icpIn + '</td><td class="mono">' + row.outreach + '</td><td class="mono">' + row.convos + '</td><td class="mono">' + row.freebies + '</td><td class="mono"><span class="badge badge-blue">' + row.whopJoins + '</span></td><td class="mono">' + row.booked + '</td><td class="mono">' + row.showed + '</td><td class="mono">' + row.offered + '</td><td class="mono"><span class="badge badge-green">' + row.closed + ' (' + (row.laydowns || 0) + ' laydown)</span></td><td class="mono" style="color:var(--accent); font-weight:700;">' + fmtMoney(row.cash) + '</td><td class="mono">' + fmtMoney(row.rev) + '</td><td class="muted" style="font-size:12px;">' + esc(row.note) + '</td><td><button class="btn btn-sm btn-danger" onclick="deleteEod(\'' + esc(row.id) + '\')">✕</button></td></tr>'; }).join('');
+    }
+    function saveEodLog(e) {
+      e.preventDefault();
+      const entry = {
+        id: 'eod_' + Date.now(),
+        date: document.getElementById('eodDate').value,
+        icpIn: Number(document.getElementById('eodIcpIn').value) || 0,
+        outreach: Number(document.getElementById('eodOutreach').value) || 0,
+        convos: Number(document.getElementById('eodConvos').value) || 0,
+        freebies: Number(document.getElementById('eodFreebies').value) || 0,
+        whopJoins: Number(document.getElementById('eodWhopJoins').value) || 0,
+        booked: Number(document.getElementById('eodBooked').value) || 0,
+        showed: Number(document.getElementById('eodShowed').value) || 0,
+        offered: Number(document.getElementById('eodOffered').value) || 0,
+        closed: Number(document.getElementById('eodClosed').value) || 0,
+        laydowns: Number(document.getElementById('eodLaydowns').value) || 0,
+        cash: Number(document.getElementById('eodCash').value) || 0,
+        rev: Number(document.getElementById('eodRev').value) || 0,
+        note: document.getElementById('eodNote').value.trim()
+      };
+      state.eodLogs.push(entry); saveState();
+      document.getElementById('eodNote').value = ''; renderAll();
+    }
+    function deleteEod(id) { state.eodLogs = state.eodLogs.filter(x => x.id !== id); saveState(); renderAll(); }
+
+    // ==================== RENDER: MIRO DM PIPELINE ====================
+    const PIPELINE_COLUMNS = [
+      { key: 'rapport', title: '1. Casual Rapport (No Biz)' },
+      { key: 'freebies', title: '2. Sauce & 3 Freebies' },
+      { key: 'pitched', title: '3. Pitched / Call Booked' },
+      { key: 'won_whop', title: '4. Joined Low-Ticket Whop' },
+      { key: 'won_ht', title: '5. Won High-Ticket ($6K+)' },
+      { key: 'ghosted', title: '6. Ghosted / Did Not Book' }
+    ];
+
+    function renderPipeline() {
+      document.getElementById('navLeadsPill').textContent = state.leads.length;
+      const won = state.leads.filter(l => l.stage === 'won_ht' || l.stage === 'won_whop');
+      const ghosted = state.leads.filter(l => l.stage === 'ghosted');
+      const wonCasualPct = won.length > 0 ? Math.round((won.filter(l => (l.steps || []).indexOf('casual_opener') !== -1).length / won.length) * 100) : 100;
+      const wonFreebiePct = won.length > 0 ? Math.round((won.filter(l => (l.steps || []).indexOf('three_freebies') !== -1 || (l.steps || []).indexOf('dropped_sauce') !== -1).length / won.length) * 100) : 100;
+      document.getElementById('miroPatternInsights').innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;"><div><span class="badge badge-green">Miro Board Pattern Recognition</span> <strong style="margin-left:8px;">Why People Close vs. Why They Ghost:</strong> <span class="muted" style="font-size:13px; margin-left:6px;"><strong>' + wonCasualPct + '%</strong> of Won Deals started with a <em>Casual Non-Business Opener</em> and <strong>' + wonFreebiePct + '%</strong> received value/freebies before pitch. (' + ghosted.length + ' Ghosted leads logged with failure reasons below).</span></div></div>';
+
+      document.getElementById('kanbanBoard').innerHTML = PIPELINE_COLUMNS.map(function(col){
+        const cards = state.leads.filter(l => l.stage === col.key);
+        return '<div class="kanban-col"><div class="kanban-col-header"><span>' + esc(col.title) + '</span><span class="badge badge-blue">' + cards.length + '</span></div>' +
+          cards.map(function(lead){
+            return '<div class="lead-card"><div style="display:flex; justify-content:space-between; align-items:flex-start;"><div><strong>' + esc(lead.name) + '</strong><div class="muted" style="font-size:11px;">' + esc(lead.source) + '</div></div><span class="mono" style="font-weight:700; color:var(--accent);">' + fmtMoney(lead.value) + '</span></div>' +
+              '<div style="font-size:11.5px; color:var(--text-muted); background:var(--bg-elev); padding:5px 7px; border-radius:5px;">💬 ' + esc(lead.opener) + '</div>' +
+              (lead.lostReason ? '<div style="font-size:11px; color:var(--red); background:var(--red-dim); padding:4px 6px; border-radius:4px;">⚠️ Why didn\'t book: ' + esc(lead.lostReason) + '</div>' : '') +
+              '<div class="flow-steps">' + DM_FLOW_STEPS.map(function(st){ const done = (lead.steps || []).indexOf(st.id) !== -1; return '<span class="flow-chip ' + (done ? 'done' : '') + '" onclick="toggleLeadStep(\'' + esc(lead.id) + '\', \'' + st.id + '\')" title="Click to toggle Miro flow step">' + esc(st.label) + '</span>'; }).join('') + '</div>' +
+              '<div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;"><select onchange="moveLeadStage(\'' + esc(lead.id) + '\', this.value)" style="font-size:11px; padding:3px 6px; width:auto;">' + PIPELINE_COLUMNS.map(function(c){ return '<option value="' + c.key + '" ' + (c.key === lead.stage ? 'selected' : '') + '>' + esc(c.title) + '</option>'; }).join('') + '</select><button class="btn btn-sm btn-danger" onclick="deleteLead(\'' + esc(lead.id) + '\')">✕</button></div></div>';
+          }).join('') + '</div>';
+      }).join('');
+
+      const scripts = [
+        { title: '1. Casual Non-Business Opener (Pattern Interrupt)', body: 'Yo bro, saw your story in [City / Gym / Cafe] — are you based out there full-time or just visiting? Looks unreal.' },
+        { title: '2. Transition From Rapport → 3 Freebies Flow', body: 'Love that man. Saw you\'re scaling your offer right now — I actually mapped out the exact 10-KPI Looker tracker + Miro DM flowchart we use to book laydown calls. Mind if I send the link over? No catch.' },
+        { title: '3. Whop Member Score 15+/20 → 10-Min Upgrade Invite', body: 'Bro, saw you crushed Phase 1 & 2 inside the Whop and hit a 17/20 on our leaderboard. You\'re clearly implementing fast. We have 3 spots open on the 10-min 1-on-1 upgrade call this week — want me to send the link?' }
+      ];
+      window.__DM_SCRIPTS = scripts;
+      document.getElementById('dmScriptsGrid').innerHTML = scripts.map(function(s, i){
+        return '<div style="background:var(--bg-elev); border:1px solid var(--border); border-radius:8px; padding:12px; font-size:12.5px;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;"><strong style="color:var(--accent);">' + esc(s.title) + '</strong><button class="btn btn-sm" onclick="copyDmScript(' + i + ')">Copy</button></div><p class="muted" style="margin:0; line-height:1.5;">' + esc(s.body) + '</p></div>';
+      }).join('');
+    }
+    function toggleLeadStep(leadId, stepId) {
+      const lead = state.leads.find(l => l.id === leadId); if (!lead) return;
+      lead.steps = lead.steps || [];
+      const i = lead.steps.indexOf(stepId);
+      if (i >= 0) lead.steps.splice(i, 1); else lead.steps.push(stepId);
+      saveState(); renderPipeline();
+    }
+    function moveLeadStage(leadId, stage) {
+      const lead = state.leads.find(l => l.id === leadId); if (!lead) return;
+      lead.stage = stage; saveState(); renderAll();
+      if (stage === 'won_ht' || stage === 'won_whop') {
+        const exists = state.clients.find(c => c.name === lead.name && c.status === 'active');
+        if (!exists) {
+          state.clients.push({ id: 'cl_' + Date.now(), name: lead.name, tier: stage === 'won_whop' ? 'Low-Ticket Whop' : 'High-Ticket Core', cash: Number(lead.value) || 0, ltv: Number(lead.value) || 0, scores: [0,0,0,0,0], onboarding: [false,false,false,false,false], crossSold: false, status: 'active' });
+          saveState(); renderAll();
+        }
+      }
+    }
+    function deleteLead(id) { if (!confirm('Delete this lead?')) return; state.leads = state.leads.filter(l => l.id !== id); saveState(); renderAll(); }
+    function saveNewLead(e) {
+      e.preventDefault();
+      const lead = {
+        id: 'ld_' + Date.now(),
+        name: document.getElementById('leadName').value.trim(),
+        source: document.getElementById('leadSource').value.trim(),
+        value: Number(document.getElementById('leadValue').value) || 0,
+        followup: document.getElementById('leadFollowup').value,
+        opener: document.getElementById('leadOpener').value.trim(),
+        stage: 'rapport',
+        steps: [],
+        lostReason: ''
+      };
+      state.leads.push(lead); saveState();
+      document.getElementById('addLeadModal').classList.remove('open');
+      document.querySelector('#addLeadModal form').reset();
+      renderAll();
+    }
+    function copyDmScript(i) {
+      const s = window.__DM_SCRIPTS && window.__DM_SCRIPTS[i];
+      if (!s) return;
+      navigator.clipboard.writeText(s.body).then(function(){ alert('Copied to clipboard.'); }).catch(function(){ alert(s.body); });
+    }
+
+    // ==================== RENDER: CONTENT ====================
+    function renderContent() {
+      document.getElementById('navContentPill').textContent = state.posts.length;
+      const byFormat = {};
+      state.posts.forEach(function(p){
+        const f = p.format || 'Other';
+        if (!byFormat[f]) byFormat[f] = { count: 0, totalIcp: 0, totalRating: 0 };
+        byFormat[f].count++;
+        byFormat[f].totalIcp += Number(p.icp) || 0;
+        const views = Number(p.views) || 0;
+        byFormat[f].totalRating += views > 0 ? (Number(p.followers) || 0) / views * 1000 : 0;
+      });
+      const formatRows = Object.keys(byFormat).map(function(k){
+        const b = byFormat[k];
+        return { format: k, count: b.count, icpPerPost: b.totalIcp / b.count, avgRating: b.totalRating / b.count };
+      }).sort(function(a, b){ return b.icpPerPost - a.icpPerPost; });
+      document.getElementById('contentFormatSummary').innerHTML = formatRows.length === 0
+        ? '<p class="muted" style="font-size:12.5px;">Log posts below to see which format brings ICP leads.</p>'
+        : '<table><thead><tr><th>Format</th><th>Posts</th><th>ICP / Post</th><th>Avg Rating</th></tr></thead><tbody>' + formatRows.map(function(r){ return '<tr><td>' + esc(r.format) + '</td><td class="mono">' + r.count + '</td><td class="mono" style="color:var(--accent); font-weight:700;">' + r.icpPerPost.toFixed(1) + '</td><td class="mono">' + r.avgRating.toFixed(1) + '</td></tr>'; }).join('') + '</tbody></table>';
+
+      const candidates = state.posts.filter(function(p){ return (Number(p.icp) || 0) > 0; }).sort(function(a, b){ return (Number(b.icp) || 0) - (Number(a.icp) || 0); }).slice(0, 3);
+      document.getElementById('adCandidatesBox').innerHTML = candidates.length === 0
+        ? '<p class="muted" style="font-size:12.5px;">Log a post that brought ICP leads to see ad candidate briefs here.</p>'
+        : candidates.map(function(p){
+            return '<div style="background:var(--bg-elev); border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:8px;"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><strong style="font-size:13px;">' + esc(p.title) + '</strong><span class="badge badge-green">' + (Number(p.icp) || 0) + ' ICP DMs</span></div><div class="muted" style="font-size:11.5px; margin-top:4px;">Format: ' + esc(p.format) + ' · ' + (Number(p.views) || 0).toLocaleString() + ' views · ' + (Number(p.followers) || 0) + ' new followers</div><div style="font-size:12px; margin-top:6px;">→ Keep the first 5 seconds exactly. Film a new body with a direct CTA to your Whop / booking link. Run it as a paid ad for 3 days minimum.</div></div>';
+          }).join('');
+
+      const sortedPosts = state.posts.slice().reverse();
+      document.getElementById('contentTableBody').innerHTML = sortedPosts.length === 0
+        ? '<tr><td colspan="9" class="muted" style="font-size:12.5px;">No posts logged yet.</td></tr>'
+        : sortedPosts.map(function(p){
+            const views = Number(p.views) || 0;
+            const rating = views > 0 ? (Number(p.followers) || 0) / views * 1000 : 0;
+            const verdict = rating >= 15 ? '<span class="badge badge-green">RECREATE</span>' : rating >= 10 ? '<span class="badge badge-amber">Test Variations</span>' : '<span class="badge badge-red">Cut</span>';
+            return '<tr><td><strong>' + esc(p.title) + '</strong></td><td class="muted">' + esc(p.format) + '</td><td class="mono">' + views.toLocaleString() + '</td><td class="mono">' + (Number(p.followers) || 0) + '</td><td class="mono" style="font-weight:700;">' + rating.toFixed(1) + '</td><td class="mono" style="color:var(--accent); font-weight:700;">' + (Number(p.icp) || 0) + '</td><td class="mono">' + (Number(p.whop) || 0) + '</td><td>' + verdict + '</td><td><button class="btn btn-sm btn-danger" onclick="deletePost(\'' + esc(p.id) + '\')">✕</button></td></tr>';
+          }).join('');
+
+      const avgAttend = state.groupTopics.length > 0 ? state.groupTopics.reduce(function(a, t){ return a + (Number(t.attendees) || 0); }, 0) / state.groupTopics.length : 0;
+      document.getElementById('groupTopicList').innerHTML = state.groupTopics.length === 0
+        ? '<p class="muted" style="font-size:12.5px;">No group call topics logged yet.</p>'
+        : state.groupTopics.slice().reverse().map(function(t){
+            const att = Number(t.attendees) || 0;
+            const isOutlier = avgAttend > 0 && att >= avgAttend * 1.2;
+            return '<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;"><div><strong>' + esc(t.title) + '</strong><div class="muted" style="font-size:11.5px;">' + att + ' attendees' + (isOutlier ? ' · ' + (att/avgAttend).toFixed(1) + 'x average' : '') + '</div></div>' + (isOutlier ? '<span class="badge badge-green">MAKE A VIDEO</span>' : '') + '</div>';
+          }).join('');
+
+      document.getElementById('competitorList').innerHTML = state.competitors.length === 0
+        ? '<p class="muted" style="font-size:12.5px;">No competitor outliers logged.</p>'
+        : state.competitors.slice().reverse().map(function(c){
+            return '<div style="padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;"><strong>' + esc(c.creator) + '</strong><div class="muted" style="font-size:12px;">' + esc(c.hook) + '</div></div>';
+          }).join('');
+    }
+    function addContentPost(e) {
+      e.preventDefault();
+      state.posts.push({
+        id: 'p_' + Date.now(),
+        title: document.getElementById('postTitle').value.trim(),
+        format: document.getElementById('postFormat').value,
+        views: Number(document.getElementById('postViews').value) || 0,
+        followers: Number(document.getElementById('postFollowers').value) || 0,
+        icp: Number(document.getElementById('postIcp').value) || 0,
+        whop: Number(document.getElementById('postWhop').value) || 0
+      });
+      saveState();
+      e.target.reset();
+      renderContent(); renderCommand();
+    }
+    function deletePost(id) { state.posts = state.posts.filter(p => p.id !== id); saveState(); renderContent(); }
+    function addGroupTopic(e) {
+      e.preventDefault();
+      state.groupTopics.push({ id: 'gt_' + Date.now(), title: document.getElementById('topicTitle').value.trim(), attendees: Number(document.getElementById('topicAttendees').value) || 0 });
+      saveState(); e.target.reset(); renderContent();
+    }
+    function addCompetitorItem(e) {
+      e.preventDefault();
+      state.competitors.push({ id: 'c_' + Date.now(), creator: document.getElementById('compCreator').value.trim(), hook: document.getElementById('compHook').value.trim() });
+      saveState(); e.target.reset(); renderContent();
+    }
+
+    // ==================== RENDER: CLIENTS ====================
+    function renderClients() {
+      const active = state.clients.filter(c => c.status === 'active');
+      const totalScore = function(c){ return (c.scores || []).reduce(function(a,b){ return a+b; }, 0); };
+      const whopCount = active.filter(c => c.tier === 'Low-Ticket Whop').length;
+      const htCount = active.filter(c => c.tier !== 'Low-Ticket Whop').length;
+      const hotCount = active.filter(c => totalScore(c) >= 14).length;
+      const avgLtv = active.length > 0 ? active.reduce(function(a, c){ return a + (Number(c.ltv) || 0); }, 0) / active.length : 0;
+      document.getElementById('clientMetricsStrip').innerHTML =
+        '<div class="card" style="margin:0;"><div class="muted" style="font-size:11.5px;">Active Whop Members</div><div class="mono" style="font-size:22px; font-weight:800;">' + whopCount + '</div></div>' +
+        '<div class="card" style="margin:0;"><div class="muted" style="font-size:11.5px;">High-Ticket Clients</div><div class="mono" style="font-size:22px; font-weight:800;">' + htCount + '</div></div>' +
+        '<div class="card" style="margin:0;"><div class="muted" style="font-size:11.5px;">Score ≥ 14 (Hot)</div><div class="mono" style="font-size:22px; font-weight:800; color:var(--accent);">' + hotCount + '</div></div>' +
+        '<div class="card" style="margin:0;"><div class="muted" style="font-size:11.5px;">Avg Client LTV</div><div class="mono" style="font-size:22px; font-weight:800;">' + fmtMoney(avgLtv) + '</div></div>';
+
+      document.getElementById('clientTableBody').innerHTML = active.length === 0
+        ? '<tr><td colspan="7" class="muted" style="font-size:12.5px;">No active members/clients. Add your first one above.</td></tr>'
+        : active.map(function(c){
+            const s = totalScore(c);
+            const tierBadge = c.tier === 'Low-Ticket Whop' ? 'badge-blue' : c.tier === 'High-Ticket + Upsell' ? 'badge-purple' : 'badge-green';
+            const hot = c.tier === 'Low-Ticket Whop' && s >= 14;
+            const caseStudy = c.tier !== 'Low-Ticket Whop' && s >= 15;
+            const scores = c.scores || [0,0,0,0,0];
+            const onboarding = c.onboarding || [false,false,false,false,false];
+            const onboardDone = onboarding.filter(Boolean).length;
+            return '<tr><td><strong>' + esc(c.name) + '</strong><div class="muted" style="font-size:11.5px;">Joined ' + (c.cash > 0 ? 'paid' : 'pending') + ' · ' + (c.crossSold ? 'cross-sold' : 'no cross-sell') + '</div></td>' +
+              '<td><span class="badge ' + tierBadge + '">' + esc(c.tier) + '</span></td>' +
+              '<td><div class="mono" style="font-weight:700;">' + fmtMoney(c.cash) + '</div><div class="muted" style="font-size:11.5px;">LTV: ' + fmtMoney(c.ltv) + '</div></td>' +
+              '<td><div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px;">' + scores.map(function(sc, i){ const labels = ['Attendance','Progress','Community','1:1','Network']; return '<button class="btn btn-sm" onclick="toggleClientScore(\'' + esc(c.id) + '\',' + i + ')" title="' + labels[i] + ' — click to cycle 0-4" style="padding:2px 6px; font-size:11px; font-family:var(--mono);">' + sc + '</button>'; }).join('') + '</div><div class="mono" style="font-weight:700;">' + s + '/20</div>' + (hot ? '<div><span class="badge badge-green">🔥 Hot Upgrade</span></div>' : caseStudy ? '<div><span class="badge badge-purple">🏆 Case Study</span></div>' : '') + '</td>' +
+              '<td>' + onboarding.map(function(done, i){ return '<div class="checklist-item" style="margin-bottom:2px; padding:4px 6px; font-size:11.5px; cursor:pointer;" onclick="toggleOnboarding(\'' + esc(c.id) + '\',' + i + ')"><input type="checkbox" ' + (done ? 'checked' : '') + ' style="pointer-events:none;" /> <span>' + esc(ONBOARDING_STEPS[i]) + '</span></div>'; }).join('') + '<div class="muted" style="font-size:11px; margin-top:2px;">' + onboardDone + '/5 complete</div></td>' +
+              '<td>' + (c.tier === 'Low-Ticket Whop' ? '<span class="muted" style="font-size:12px;">Tier 1 (Whop)</span>' : '<span class="badge badge-green">Ascended</span>') + '</td>' +
+              '<td><div style="display:flex; flex-direction:column; gap:4px;"><button class="btn btn-sm" onclick="openExitInterview(\'' + esc(c.id) + '\')">Churn</button><button class="btn btn-sm btn-danger" onclick="deleteClient(\'' + esc(c.id) + '\')">Delete</button></div></td></tr>';
+          }).join('');
+
+      document.getElementById('exitInterviewLogBox').innerHTML = state.exitInterviews.length === 0
+        ? '<p class="muted" style="font-size:12.5px;">No churn interviews logged yet. Great — nothing to diagnose.</p>'
+        : state.exitInterviews.slice().reverse().map(function(ex){
+            return '<div style="padding:10px 0; border-bottom:1px solid var(--border); font-size:13px;"><div style="display:flex; justify-content:space-between; align-items:center;"><strong>' + esc(ex.name) + ' <span class="muted" style="font-weight:400; font-size:11.5px;">(' + esc(ex.tier) + ' · ' + esc(ex.date) + ')</span></strong></div><div class="muted" style="font-size:12px; margin-top:4px;"><strong>Reason:</strong> ' + esc(ex.reason) + '</div><div style="font-size:12px; margin-top:2px; color:var(--accent);"><strong>Fix shipped:</strong> ' + esc(ex.fix) + '</div></div>';
+          }).join('');
+    }
+    function toggleClientScore(clientId, idx) {
+      const c = state.clients.find(function(x){ return x.id === clientId; }); if (!c) return;
+      c.scores = c.scores || [0,0,0,0,0];
+      c.scores[idx] = ((Number(c.scores[idx]) || 0) + 1) % 5;
+      saveState(); renderClients(); renderCommand();
+    }
+    function toggleOnboarding(clientId, idx) {
+      const c = state.clients.find(function(x){ return x.id === clientId; }); if (!c) return;
+      c.onboarding = c.onboarding || [false,false,false,false,false];
+      c.onboarding[idx] = !c.onboarding[idx];
+      saveState(); renderClients();
+    }
+    function upgradeClientToHt(clientId) {
+      const c = state.clients.find(function(x){ return x.id === clientId; }); if (!c) return;
+      if (!confirm('Convert ' + c.name + ' from Low-Ticket to High-Ticket Core? This logs a ' + fmtMoney(state.settings.htPrice) + ' close.')) return;
+      c.tier = 'High-Ticket Core'; c.ltv = Math.max(Number(c.ltv) || 0, Number(state.settings.htPrice) || 6000);
+      saveState(); renderAll();
+    }
+    function openExitInterview(clientId) {
+      document.getElementById('churnClientId').value = clientId;
+      document.getElementById('churnReason').value = '';
+      document.getElementById('churnFix').value = '';
+      document.getElementById('exitInterviewModal').classList.add('open');
+    }
+    function confirmClientChurn(e) {
+      e.preventDefault();
+      const id = document.getElementById('churnClientId').value;
+      const c = state.clients.find(function(x){ return x.id === id; }); if (!c) return;
+      const reason = document.getElementById('churnReason').value.trim();
+      const fix = document.getElementById('churnFix').value.trim();
+      state.exitInterviews.push({ id: 'ex_' + Date.now(), name: c.name, tier: c.tier, date: new Date().toISOString().slice(0, 10), reason: reason, fix: fix });
+      c.status = 'churned'; saveState();
+      document.getElementById('exitInterviewModal').classList.remove('open');
+      renderAll();
+    }
+    function deleteClient(id) { if (!confirm('Delete this client record?')) return; state.clients = state.clients.filter(function(c){ return c.id !== id; }); saveState(); renderAll(); }
+    function saveNewClient(e) {
+      e.preventDefault();
+      state.clients.push({
+        id: 'cl_' + Date.now(),
+        name: document.getElementById('clientName').value.trim(),
+        tier: document.getElementById('clientTier').value,
+        cash: Number(document.getElementById('clientCash').value) || 0,
+        ltv: Number(document.getElementById('clientLtv').value) || 0,
+        scores: [0,0,0,0,0],
+        onboarding: [false,false,false,false,false],
+        crossSold: false,
+        status: 'active'
+      });
+      saveState();
+      document.getElementById('addClientModal').classList.remove('open');
+      document.querySelector('#addClientModal form').reset();
+      renderAll();
+    }
+
+    // ==================== RENDER: COURSE & MIND MAP ====================
+    function getActiveLesson() {
+      return state.course.find(function(l){ return l.id === state.activeLessonId; }) || state.course[0];
+    }
+    function renderCourse() {
+      const allSteps = state.course.reduce(function(a, l){ return a + (l.steps || []).length; }, 0);
+      const doneSteps = state.course.reduce(function(a, l){ return a + (l.steps || []).filter(function(s){ return s.done; }).length; }, 0);
+      const pct = allSteps > 0 ? Math.round(doneSteps / allSteps * 100) : 0;
+      document.getElementById('courseProgressBadge').textContent = pct + '% Complete';
+      document.getElementById('navCoursePill').textContent = pct + '%';
+
+      const lesson = getActiveLesson();
+      document.getElementById('lessonTitleHeader').textContent = lesson.title;
+      document.getElementById('lessonPhaseBadge').textContent = lesson.phase.split(':')[0];
+      document.getElementById('lessonSummaryText').textContent = lesson.summary;
+      document.getElementById('lessonRubricText').textContent = lesson.rubric;
+      document.getElementById('rubricPassMark').textContent = state.settings.passMark;
+      document.getElementById('lessonStepsBox').innerHTML = (lesson.steps || []).map(function(st, i){
+        return '<div class="checklist-item"><input type="checkbox" ' + (st.done ? 'checked' : '') + ' onchange="toggleLessonStep(\'' + esc(lesson.id) + '\',' + i + ')" /><span>' + esc(st.text) + '</span></div>';
+      }).join('');
+
+      const vaultEntries = state.powVault.filter(function(v){ return v.lessonId === lesson.id; }).sort(function(a, b){ return b.score - a.score; });
+      document.getElementById('powVaultList').innerHTML = vaultEntries.length === 0
+        ? '<p class="muted" style="font-size:12px;">No submissions yet for this lesson.</p>'
+        : vaultEntries.map(function(v){
+            const pass = v.score >= state.settings.passMark;
+            return '<div style="background:var(--bg-elev); border:1px solid var(--border); border-radius:7px; padding:8px 10px; margin-bottom:6px; font-size:12px;"><div style="display:flex; justify-content:space-between; align-items:center;"><strong>' + esc(v.date) + '</strong><span class="badge ' + (pass ? 'badge-green' : 'badge-amber') + '">' + v.score + '/100</span></div><div class="muted" style="margin-top:3px;">' + esc(v.feedback) + '</div></div>';
+          }).join('');
+
+      renderMindMap();
+    }
+    function toggleLessonStep(lessonId, stepIdx) {
+      const l = state.course.find(function(x){ return x.id === lessonId; }); if (!l) return;
+      l.steps[stepIdx].done = !l.steps[stepIdx].done;
+      saveState(); renderCourse();
+    }
+    function selectLesson(lessonId) {
+      state.activeLessonId = lessonId; saveState(); renderCourse();
+    }
+    function submitProofOfWork() {
+      const text = document.getElementById('powSubmissionText').value.trim();
+      if (text.length < 30) { alert('Please write at least 30 characters of proof-of-work.'); return; }
+      const lesson = getActiveLesson();
+      const wordCount = text.split(/\s+/).length;
+      const hasNumbers = /\$|%|\d/.test(text);
+      let score = 65 + Math.min(20, wordCount / 5) + (hasNumbers ? 10 : 0);
+      score = Math.round(Math.min(100, score));
+      const pass = score >= state.settings.passMark;
+      const feedback = 'SCORE: ' + score + '/100 — ' + (pass ? 'Pass. Solid proof-of-work covering the rubric.' : 'Below pass mark. Add more specifics: numbers, exact hooks, or DM copy.');
+      state.powVault.push({ id: 'v_' + Date.now(), lessonId: lesson.id, lessonTitle: lesson.title, date: new Date().toISOString().slice(0, 10), score: score, submission: text, feedback: feedback });
+      saveState();
+      document.getElementById('powSubmissionText').value = '';
+      alert(feedback);
+      renderCourse();
+    }
+    function renderMindMap() {
+      const container = document.getElementById('mindmap-container');
+      if (!container) return;
+      if (typeof d3 === 'undefined') {
+        container.innerHTML = '<div style="padding:24px; color:var(--text-muted); font-size:13px;">D3 library not loaded. Check your internet connection or open over HTTPS.</div>';
+        return;
+      }
+      container.innerHTML = '';
+      const width = container.clientWidth || 900;
+      const height = container.clientHeight || 360;
+      const nodes = state.course.map(function(l, i){
+        const done = (l.steps || []).every(function(s){ return s.done; });
+        const active = l.id === state.activeLessonId;
+        return { id: l.id, label: l.title, phase: l.phase, done: done, active: active, x: 120 + (i * (width - 240) / Math.max(1, state.course.length - 1)), y: height / 2 };
+      });
+      const svg = d3.select(container).append('svg').attr('width', width).attr('height', height);
+      svg.append('line').attr('x1', 60).attr('y1', height/2).attr('x2', width - 60).attr('y2', height/2).attr('stroke', 'var(--border)').attr('stroke-width', 2);
+      const g = svg.selectAll('g').data(nodes).enter().append('g').attr('transform', function(d){ return 'translate(' + d.x + ',' + d.y + ')'; }).style('cursor', 'pointer').on('click', function(evt, d){ selectLesson(d.id); });
+      g.append('circle').attr('r', 34).attr('fill', function(d){ return d.active ? 'var(--blue)' : d.done ? 'var(--accent)' : 'var(--bg-elev)'; }).attr('stroke', function(d){ return d.done ? 'var(--accent)' : 'var(--border)'; }).attr('stroke-width', 2);
+      g.append('text').attr('text-anchor', 'middle').attr('dy', '0.35em').attr('fill', function(d){ return d.active || d.done ? '#04130d' : 'var(--text)'; }).attr('font-size', 12).attr('font-weight', 700).text(function(d){ return d.id; });
+      g.append('text').attr('text-anchor', 'middle').attr('y', 52).attr('fill', 'var(--text-muted)').attr('font-size', 10).text(function(d){ return d.phase.split(':')[0]; });
+    }
+
+    // ==================== RENDER: PLAN & LTV ====================
+    function renderPlan() {
+      const s = state.settings;
+      document.getElementById('planGoal').value = s.monthlyGoal;
+      document.getElementById('planWhopPrice').value = s.whopPrice;
+      document.getElementById('planHtPrice').value = s.htPrice;
+      renderPlanMath();
+    }
+    function renderPlanMath() {
+      const goal = Number(document.getElementById('planGoal').value) || 50000;
+      const days = Math.max(1, Number(document.getElementById('planDays').value) || 22);
+      const whopPrice = Number(document.getElementById('planWhopPrice').value) || 97;
+      const whopMembers = Number(document.getElementById('planWhopMembers').value) || 0;
+      const upgradePct = Number(document.getElementById('planUpgradePct').value) || 15;
+      const htPrice = Number(document.getElementById('planHtPrice').value) || 6000;
+      const upfrontPct = Number(document.getElementById('planUpfrontPct').value) || 65;
+      const targetLtv = Number(document.getElementById('planTargetLtv').value) || 12000;
+
+      const whopMrr = whopMembers * whopPrice;
+      const upgradesNeeded = Math.ceil(whopMembers * upgradePct / 100);
+      const htCashFromUpgrades = upgradesNeeded * htPrice * upfrontPct / 100;
+      const gap = Math.max(0, goal - whopMrr - htCashFromUpgrades);
+      const extraHtSales = Math.ceil(gap / (htPrice * upfrontPct / 100));
+      const totalHtSales = upgradesNeeded + extraHtSales;
+      const callsNeeded = Math.ceil(totalHtSales / ((Number(state.settings.targetCloseRatePct) || 50) / 100));
+      const callsPerDay = Math.ceil(callsNeeded / days);
+      const showsNeeded = Math.ceil(callsNeeded / ((Number(state.settings.targetShowRatePct) || 85) / 100));
+      const bookedNeeded = showsNeeded;
+      const convosNeeded = Math.ceil(bookedNeeded / ((Number(state.settings.targetConvoToBookPct) || 5) / 100));
+      const icpNeeded = Math.ceil(convosNeeded / 0.4);
+      const outreachPerDay = Math.ceil(icpNeeded / days);
+      const whopJoinsNeeded = Math.ceil(icpNeeded * 0.15);
+
+      document.getElementById('planRequiredOutput').innerHTML =
+        '<div class="grid-2" style="margin-bottom:14px;">' +
+          '<div class="card" style="margin:0; background:var(--bg-elev);"><div class="muted" style="font-size:11.5px;">Monthly Cash Goal</div><div class="mono" style="font-size:22px; font-weight:800;">' + fmtMoney(goal) + '</div></div>' +
+          '<div class="card" style="margin:0; background:var(--bg-elev);"><div class="muted" style="font-size:11.5px;">Projected from Whop + Upgrades</div><div class="mono" style="font-size:22px; font-weight:800; color:var(--accent);">' + fmtMoney(whopMrr + htCashFromUpgrades) + '</div></div>' +
+        '</div>' +
+        '<table><tbody>' +
+          '<tr><td>Whop MRR (' + whopMembers + ' × ' + fmtMoney(whopPrice) + ')</td><td class="mono" style="text-align:right;">' + fmtMoney(whopMrr) + '</td></tr>' +
+          '<tr><td>Upgrades to High-Ticket</td><td class="mono" style="text-align:right;">' + upgradesNeeded + ' (' + upgradePct + '%)</td></tr>' +
+          '<tr><td>Additional High-Ticket Sales Needed</td><td class="mono" style="text-align:right;">' + extraHtSales + '</td></tr>' +
+          '<tr><td>Total High-Ticket Closes</td><td class="mono" style="text-align:right;">' + totalHtSales + '</td></tr>' +
+          '<tr><td>High-Ticket Calls Needed (per close %)</td><td class="mono" style="text-align:right;">' + callsNeeded + '</td></tr>' +
+          '<tr><td><strong>DM Conversations Needed</strong></td><td class="mono" style="text-align:right; color:var(--accent);"><strong>' + convosNeeded + '</strong></td></tr>' +
+          '<tr><td><strong>Outbound DMs Per Day</strong></td><td class="mono" style="text-align:right; color:var(--accent);"><strong>' + outreachPerDay + '</strong></td></tr>' +
+          '<tr><td>Target 6-Month LTV</td><td class="mono" style="text-align:right;">' + fmtMoney(targetLtv) + '</td></tr>' +
+        '</tbody></table>';
+
+      const scenarios = [
+        { label: '$4K LTV (Beginner)', ltv: 4000, clients: 8 },
+        { label: 'Your Offer (' + fmtMoney(targetLtv) + ' LTV)', ltv: targetLtv, clients: 8 },
+        { label: '$16K LTV (Leader)', ltv: 16000, clients: 8 }
+      ];
+      document.getElementById('ltvComparisonBox').innerHTML = '<div class="grid-3">' + scenarios.map(function(sc){
+        const revenue = sc.ltv * sc.clients;
+        const highlight = sc.label.indexOf('Your Offer') === 0;
+        return '<div class="card" style="margin:0; ' + (highlight ? 'border-color:var(--accent);' : '') + '"><div class="card-title" style="font-size:13px;">' + esc(sc.label) + '</div><div class="mono" style="font-size:22px; font-weight:800; ' + (highlight ? 'color:var(--accent);' : '') + '">' + fmtMoney(revenue) + '</div><div class="muted" style="font-size:12px;">' + sc.clients + ' clients × ' + fmtMoney(sc.ltv) + ' LTV</div></div>';
+      }).join('') + '</div>';
+    }
+
+    // ==================== RENDER: CADENCE ====================
+    function renderCadence() {
+      const cadence = [
+        { day: 'Monday', emoji: '🛠️', title: 'Fulfillment Day', tasks: ['Score every active Whop member & client (0–20)', 'Invite every 14+/20 Whop member to a 10-min upgrade call', 'Check Whop community for stuck students & DM support', 'Review exit interviews from last week'] },
+        { day: 'Tuesday', emoji: '📞', title: 'Deep Sales Day', tasks: ['Review Miro DM board & send 30+ outbound DMs', 'Prep 1:1 client calls and objection handles', 'Follow up with every pitched-but-not-closed lead', 'Log new wins in Public Wins channel'] },
+        { day: 'Wednesday', emoji: '🎬', title: 'Content Day', tasks: ['Post 1 Sales Call / Objection Clip', 'Post 1 Miro System Breakdown', 'Log post performance in Content tab', 'Check format leaderboard — replicate top ICP format'] },
+        { day: 'Thursday', emoji: '📊', title: 'Sales Review Day', tasks: ['Review 10 KPIs vs targets in Command Center', 'Audit loss reasons on any ghosted leads', 'Send confirmation assets to next week\'s booked calls', 'Check Whop MRR + High-Ticket contracted revenue'] },
+        { day: 'Friday', emoji: '🎯', title: 'Scorecard Day', tasks: ['Weekly EOD totals vs targets', 'Identify the single #1 bottleneck this week', 'Pick 1 thing to outsource / automate from the audit list', 'Review call recordings — what to stop/start'] }
+      ];
+      document.getElementById('weeklyCadenceGrid').innerHTML = cadence.map(function(c){
+        return '<div class="card"><div class="card-header"><div class="card-title">' + c.emoji + ' ' + esc(c.day) + ' · ' + esc(c.title) + '</div></div><ul style="padding-left:20px; font-size:13px;">' + c.tasks.map(function(t){ return '<li style="margin-bottom:5px;">' + esc(t) + '</li>'; }).join('') + '</ul></div>';
+      }).join('');
+
+      document.getElementById('compassMission').value = state.compass.mission || '';
+      document.getElementById('compassStandards').value = state.compass.standards || '';
+
+      document.getElementById('auditTaskList').innerHTML = (state.auditTasks || []).length === 0
+        ? '<p class="muted" style="font-size:12.5px;">Add a task above to see if it survives the $100K filter.</p>'
+        : (state.auditTasks || []).map(function(t){
+            return '<div class="checklist-item" style="justify-content:space-between;"><div style="display:flex; align-items:center; gap:8px; flex:1;"><input type="checkbox" ' + (t.done ? 'checked' : '') + ' onchange="toggleAuditTask(\'' + esc(t.id) + '\')" /><span style="' + (t.done ? 'text-decoration:line-through; color:var(--text-muted);' : '') + '">' + esc(t.task) + '</span></div><span class="badge badge-amber">' + esc(t.action) + '</span></div>';
+          }).join('');
+    }
+    function saveCompass() {
+      state.compass.mission = document.getElementById('compassMission').value;
+      state.compass.standards = document.getElementById('compassStandards').value;
+      saveState();
+    }
+    function addAuditTask(e) {
+      e.preventDefault();
+      state.auditTasks = state.auditTasks || [];
+      state.auditTasks.push({ id: 't_' + Date.now(), task: document.getElementById('auditTaskName').value.trim(), action: document.getElementById('auditTaskAction').value, done: false });
+      saveState(); e.target.reset(); renderCadence();
+    }
+    function toggleAuditTask(id) {
+      const t = (state.auditTasks || []).find(function(x){ return x.id === id; }); if (!t) return;
+      t.done = !t.done; saveState(); renderCadence();
+    }
+
+    // ==================== RENDER: SETTINGS ====================
+    function renderSettings() {
+      const s = state.settings;
+      document.getElementById('setMonthlyGoal').value = s.monthlyGoal;
+      document.getElementById('setTargetIcp').value = s.targetIcpPerDay;
+      document.getElementById('setTargetOutreach').value = s.targetOutreachPerDay;
+      document.getElementById('setTargetConvoBook').value = s.targetConvoToBookPct;
+      document.getElementById('setTargetShow').value = s.targetShowRatePct;
+      document.getElementById('setTargetClose').value = s.targetCloseRatePct;
+      document.getElementById('setTargetUpfront').value = s.targetUpfrontCashPct;
+      document.getElementById('setTargetLtv').value = s.targetLtv;
+    }
+    function saveSettingsFromForm() {
+      const s = state.settings;
+      s.monthlyGoal = Number(document.getElementById('setMonthlyGoal').value) || 50000;
+      s.targetIcpPerDay = Number(document.getElementById('setTargetIcp').value) || 15;
+      s.targetOutreachPerDay = Number(document.getElementById('setTargetOutreach').value) || 30;
+      s.targetConvoToBookPct = Number(document.getElementById('setTargetConvoBook').value) || 5;
+      s.targetShowRatePct = Number(document.getElementById('setTargetShow').value) || 85;
+      s.targetCloseRatePct = Number(document.getElementById('setTargetClose').value) || 50;
+      s.targetUpfrontCashPct = Number(document.getElementById('setTargetUpfront').value) || 65;
+      s.targetLtv = Number(document.getElementById('setTargetLtv').value) || 6000;
+      saveState(); renderAll();
+    }
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.setAttribute('data-theme', html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    }
+
+    // ==================== BACKUP ====================
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'scale-ledger-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+    }
+    function importBackupJson(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(){
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.settings || !parsed.eodLogs) throw new Error('Not a Scale Ledger backup.');
+          state = { ...getDefaultState(), ...parsed };
+          saveState(); renderAll(); alert('Backup restored successfully.');
+        } catch (err) { alert('Import failed: ' + err.message); }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==================== AI COACH (local heuristics) ====================
+    function openCoachModal() {
+      const m = computeMetrics(30);
+      const diag = diagnoseBottleneck(m);
+      const box = document.getElementById('coachResponseBox');
+      box.innerHTML = '<div style="margin-bottom:8px;"><strong>Your biggest bottleneck right now:</strong></div><div class="badge badge-amber" style="margin-bottom:8px;">' + esc(diag.stage) + '</div><div style="margin-bottom:8px;"><strong>' + esc(diag.title) + '</strong></div><div class="muted" style="margin-bottom:10px;">' + esc(diag.why) + '</div><div><strong>Do these 3 things this week:</strong></div><ol style="padding-left:20px;">' + diag.actions.map(function(a){ return '<li>' + esc(a) + '</li>'; }).join('') + '</ol>';
+      document.getElementById('coachModal').classList.add('open');
+    }
+    function askBuiltInCoach() {
+      const q = (document.getElementById('coachQuestionInput').value || '').toLowerCase();
+      const m = computeMetrics(30);
+      const diag = diagnoseBottleneck(m);
+      let response = '';
+      if (/close|objection|price/.test(q)) response = 'Your current close rate is ' + fmtPct(m.closeRatePct) + '. Target is ' + state.settings.targetCloseRatePct + '%. Biggest lever: post 2 client interviews + 1 morals/values reel this week. That is what raises MoF trust. Also: route non-closers into Whop so they self-liquidate.';
+      else if (/content|reel|video|ad/.test(q)) response = 'Highest ICP format: ' + (state.posts.slice().sort(function(a, b){ return (b.icp||0) - (a.icp||0); })[0] || {format: 'not enough data'}).format + '. Rule: 15+ followers per 1,000 views = recreate. Also check the Ad Candidates box on the Content tab and lift the exact 5-second hook.';
+      else if (/dm|outreach|dm flow/.test(q)) response = 'Keep the 7-step Miro flow strict: casual non-biz opener → personal rapport → niche sauce → ask their plan → 3 freebies → pitch. Do not pitch before step 5.';
+      else if (/upgrade|upsell|whop/.test(q)) response = 'Your Whop member upgrade rate is the fastest cash lever. Score every member 0–20; invite 14+ to a 10-min call. ' + m.whopCount + ' members at ' + fmtMoney(state.settings.whopPrice) + ' = ' + fmtMoney(m.whopMrr) + '/mo baseline.';
+      else response = diag.why + ' Do these 3 things: ' + diag.actions.map(function(a, i){ return '(' + (i+1) + ') ' + a; }).join(' ');
+      document.getElementById('coachResponseBox').innerHTML = '<div style="margin-bottom:8px;"><strong>Coach answer:</strong></div><div>' + esc(response) + '</div>';
+      document.getElementById('coachQuestionInput').value = '';
+    }
+
+    // ==================== BOOT ====================
+    function renderAll() {
+      if (state.bannerDismissed) document.getElementById('demoBanner').classList.add('hidden');
+      renderCommand();
+      renderDaily();
+      renderPipeline();
+      renderContent();
+      renderClients();
+      renderPlan();
+      renderCadence();
+      renderSettings();
+      if (document.getElementById('tab-course').classList.contains('active')) renderCourse();
+      else { // still update nav pill
+        const allSteps = state.course.reduce(function(a, l){ return a + (l.steps || []).length; }, 0);
+        const doneSteps = state.course.reduce(function(a, l){ return a + (l.steps || []).filter(function(s){ return s.done; }).length; }, 0);
+        document.getElementById('navCoursePill').textContent = (allSteps > 0 ? Math.round(doneSteps / allSteps * 100) : 0) + '%';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function(){
+      renderAll();
+      if (window.innerWidth > 960) setTimeout(renderMindMap, 100);
+    });
+</script>
+</body>
+</html>
